@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>WILD HUNT 3D ver3.3 — 敵HP強化＆被弾ノックバック</title>
+  <title>WILD HUNT 3D ver3.3 — 敵HP強化＆被弾ノックバック（セーブ対応）</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #070b14; color: #f8fafc; font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Noto Sans JP", sans-serif; touch-action: none; }
@@ -42,6 +42,7 @@
     .top-meta-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .timer-box { background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 8px; padding: 4px 9px; font-size: 0.72rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #fef08a; white-space: nowrap; }
     .audio-btn { background: rgba(30, 41, 59, 0.88); color: #fde047; border: 1px solid rgba(148, 163, 184, 0.5); border-radius: 8px; padding: 4px 8px; font-size: 0.69rem; font-weight: 900; cursor: pointer; white-space: nowrap; }
+    .audio-btn.reset-btn { color: #fca5a5; }
     .minimap-box { background: rgba(10, 15, 28, 0.84); border: 1.5px solid rgba(250, 204, 21, 0.8); border-radius: 10px; padding: 6px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6); }
     .minimap-title { font-size: 0.64rem; font-weight: 900; color: #fde047; display: flex; justify-content: space-between; margin-bottom: 3px; gap: 8px; }
     #minimap-canvas { display: block; width: 112px; height: 112px; border-radius: 6px; background: #050a14; border: 1px solid rgba(148, 163, 184, 0.3); }
@@ -96,13 +97,13 @@
     .mat-row span.cnt { color: #fde047; font-weight: 900; }
 
     /* スマホ・タッチ端末限定コントロール（PC画面では完全非表示） */
-    .mobile-controls { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 18; }
-    .mobile-left-pad { position: fixed; left: 16px; bottom: 16px; width: 132px; height: 132px; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
-    .joy-base { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(15, 23, 42, 0.52); border: 2px solid rgba(253, 224, 71, 0.55); backdrop-filter: blur(4px); }
-    .joy-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin-left: -23px; margin-top: -23px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fef08a, #eab308); border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+    .mobile-controls { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 18; touch-action: none; }
+    .mobile-left-pad { position: fixed; left: 16px; bottom: 16px; width: 132px; height: 132px; pointer-events: auto; display: flex; align-items: center; justify-content: center; touch-action: none; }
+    .joy-base { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(15, 23, 42, 0.52); border: 2px solid rgba(253, 224, 71, 0.55); backdrop-filter: blur(4px); touch-action: none; }
+    .joy-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin-left: -23px; margin-top: -23px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fef08a, #eab308); border: 2px solid #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: none; }
 
-    .mobile-right-pad { position: fixed; right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(3, 54px); gap: 6px; pointer-events: auto; }
-    .m-btn { height: 50px; border-radius: 12px; background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(148, 163, 184, 0.65); color: #f8fafc; font-size: 0.66rem; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+    .mobile-right-pad { position: fixed; right: 12px; bottom: 12px; display: grid; grid-template-columns: repeat(3, 54px); gap: 6px; pointer-events: auto; touch-action: none; }
+    .m-btn { height: 50px; border-radius: 12px; background: rgba(15, 23, 42, 0.82); border: 1.5px solid rgba(148, 163, 184, 0.65); color: #f8fafc; font-size: 0.66rem; font-weight: 900; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; touch-action: none; }
     .m-btn.atk { background: rgba(220, 38, 38, 0.8); border-color: #fca5a5; }
     .m-btn.skl { background: rgba(124, 58, 237, 0.8); border-color: #d8b4fe; }
     .m-btn.act { background: rgba(2, 132, 199, 0.82); border-color: #7dd3fc; }
@@ -220,6 +221,7 @@
       <div class="top-meta-row">
         <div class="timer-box" id="timer-box">1日目 昼(12:00) ☀️晴</div>
         <button class="audio-btn" id="audio-toggle-btn">🔊 BGM/SE: ON</button>
+        <button class="audio-btn reset-btn" id="reset-save-btn">🗑️ セーブ初期化</button>
       </div>
       <div class="minimap-box">
         <div class="minimap-title">
@@ -384,6 +386,11 @@
 
   <script type="module">
     import * as THREE from 'three';
+
+    // =========================================================================
+    // 0. localStorage セーブ＆ロード管理
+    // =========================================================================
+    const SAVE_STORAGE_KEY = 'wild_hunt_3d_ver33_save_v1';
 
     // =========================================================================
     // 1. Web Audio APIによるBGM＆SEシンセサイザー
@@ -1044,7 +1051,7 @@
 
     let currentAreaId = -1, modalOpen = null, smithTab = 'weapons', smithWeaponTypeFilter = 'greatsword';
     let elapsed = 0, lastAreaMoveCooldown = 0, targetCameraEnabled = true, mineAnimTimer = 0;
-    let hitStopTimer = 0, shakeTimer = 0, shakeIntensity = 0;
+    let hitStopTimer = 0, shakeTimer = 0, shakeIntensity = 0, autoSaveAccum = 0;
 
     const PLAYER_RADIUS = 0.95;
     const player = {
@@ -1086,6 +1093,161 @@
       telegraphRing.visible = false;
     }
     applyMonsterSpec(MONSTERS[1]);
+
+    // =========================================================================
+    // 5B. セーブ＆ロード関数
+    // =========================================================================
+    function saveGameState(showToastMsg = false) {
+      try {
+        const payload = {
+          version: 1,
+          savedAt: Date.now(),
+          equippedWeaponType,
+          equippedWeaponTier,
+          unlockedWeapons,
+          equippedArmorTier,
+          unlockedArmorTiers,
+          materialsBag,
+          pouch,
+          selectedPouchIndex,
+          dayCount,
+          timeOfDayMinutes,
+          weatherIndex,
+          activeQuestId: activeQuest ? activeQuest.id : null,
+          smallHuntProgress,
+          currentAreaId,
+          player: {
+            x: player.x,
+            z: player.z,
+            yaw: player.yaw,
+            hp: player.hp,
+            stamina: player.stamina,
+            gauge: player.gauge
+          },
+          boss: {
+            monsterId: boss.spec.id,
+            alive: boss.alive,
+            carvedCount: boss.carvedCount,
+            hp: boss.hp,
+            enraged: boss.enraged
+          }
+        };
+        localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
+        if (showToastMsg) notify('💾 セーブデータを保存しました');
+      } catch (err) {
+        console.error('セーブ失敗:', err);
+      }
+    }
+
+    function loadGameState() {
+      try {
+        const raw = localStorage.getItem(SAVE_STORAGE_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || typeof data !== 'object') return false;
+
+        if (data.equippedWeaponType && WEAPON_TYPES.some((w) => w.id === data.equippedWeaponType)) {
+          equippedWeaponType = data.equippedWeaponType;
+        }
+        if (typeof data.equippedWeaponTier === 'number') {
+          equippedWeaponTier = Math.max(1, Math.min(5, data.equippedWeaponTier));
+        }
+        if (data.unlockedWeapons && typeof data.unlockedWeapons === 'object') {
+          for (const wt of WEAPON_TYPES) {
+            if (Array.isArray(data.unlockedWeapons[wt.id]) && data.unlockedWeapons[wt.id].length > 0) {
+              unlockedWeapons[wt.id] = data.unlockedWeapons[wt.id].map((n) => Number(n)).filter((n) => n >= 1 && n <= 5);
+              if (!unlockedWeapons[wt.id].includes(1)) unlockedWeapons[wt.id].unshift(1);
+            }
+          }
+        }
+        if (typeof data.equippedArmorTier === 'number') {
+          equippedArmorTier = Math.max(1, Math.min(5, data.equippedArmorTier));
+        }
+        if (Array.isArray(data.unlockedArmorTiers) && data.unlockedArmorTiers.length > 0) {
+          unlockedArmorTiers.length = 0;
+          for (const t of data.unlockedArmorTiers) {
+            const num = Number(t);
+            if (num >= 1 && num <= 5 && !unlockedArmorTiers.includes(num)) unlockedArmorTiers.push(num);
+          }
+          if (!unlockedArmorTiers.includes(1)) unlockedArmorTiers.unshift(1);
+        }
+
+        if (data.materialsBag && typeof data.materialsBag === 'object') {
+          for (const m of MATERIALS) {
+            if (typeof data.materialsBag[m.id] === 'number') materialsBag[m.id] = Math.max(0, Math.floor(data.materialsBag[m.id]));
+          }
+        }
+        if (Array.isArray(data.pouch)) {
+          pouch = INITIAL_POUCH.map((initItem) => {
+            const found = data.pouch.find((x) => x && x.id === initItem.id);
+            const cnt = found && typeof found.count === 'number' ? Math.max(0, Math.min(initItem.max, Math.floor(found.count))) : initItem.count;
+            return { ...initItem, count: cnt };
+          });
+        }
+        if (typeof data.selectedPouchIndex === 'number') {
+          selectedPouchIndex = Math.max(0, Math.min(pouch.length - 1, Math.floor(data.selectedPouchIndex)));
+        }
+
+        if (typeof data.dayCount === 'number' && data.dayCount >= 1) dayCount = Math.floor(data.dayCount);
+        if (typeof data.timeOfDayMinutes === 'number' && !Number.isNaN(data.timeOfDayMinutes)) {
+          timeOfDayMinutes = ((data.timeOfDayMinutes % (24 * 60)) + (24 * 60)) % (24 * 60);
+        }
+        if (typeof data.weatherIndex === 'number') {
+          weatherIndex = ((Math.floor(data.weatherIndex) % WEATHERS.length) + WEATHERS.length) % WEATHERS.length;
+        }
+
+        if (data.activeQuestId) {
+          activeQuest = QUEST_CATALOG.find((q) => q.id === data.activeQuestId) || null;
+        } else {
+          activeQuest = null;
+        }
+        if (typeof data.smallHuntProgress === 'number') {
+          smallHuntProgress = Math.max(0, Math.floor(data.smallHuntProgress));
+        }
+
+        if (data.boss && typeof data.boss === 'object') {
+          const mSpec = MONSTERS.find((m) => m.id === data.boss.monsterId) || MONSTERS[1];
+          applyMonsterSpec(mSpec);
+          boss.alive = data.boss.alive !== false;
+          boss.carvedCount = typeof data.boss.carvedCount === 'number' ? Math.max(0, Math.min(boss.maxCarves, data.boss.carvedCount)) : 0;
+          boss.hp = typeof data.boss.hp === 'number' ? Math.max(0, Math.min(boss.maxHp, data.boss.hp)) : boss.maxHp;
+          boss.enraged = Boolean(data.boss.enraged);
+          if (!boss.alive) {
+            bossGroup.rotation.x = Math.PI * 0.42;
+            bossGroup.position.y = 1.1;
+          }
+        }
+
+        const validAreaIds = [-1, 5, 0, 1, 2, 3, 4];
+        if (validAreaIds.includes(data.currentAreaId)) {
+          currentAreaId = data.currentAreaId;
+        }
+        const zone = getZoneById(currentAreaId);
+        if (data.player && typeof data.player === 'object') {
+          player.x = typeof data.player.x === 'number' ? data.player.x : zone.cx;
+          player.z = typeof data.player.z === 'number' ? data.player.z : zone.cz + 8;
+          player.yaw = typeof data.player.yaw === 'number' ? data.player.yaw : Math.PI;
+          player.hp = typeof data.player.hp === 'number' ? Math.max(1, data.player.hp) : player.maxHp;
+          player.stamina = typeof data.player.stamina === 'number' ? Math.max(0, Math.min(player.maxStamina, data.player.stamina)) : player.maxStamina;
+          player.gauge = typeof data.player.gauge === 'number' ? Math.max(0, Math.min(100, data.player.gauge)) : 0;
+        } else {
+          player.x = zone.cx;
+          player.z = zone.cz + 8;
+        }
+        clampToZone(player, zone, PLAYER_RADIUS);
+        return true;
+      } catch (err) {
+        console.error('ロード失敗:', err);
+        return false;
+      }
+    }
+
+    function resetSaveData() {
+      try {
+        localStorage.removeItem(SAVE_STORAGE_KEY);
+      } catch (_) {}
+      location.reload();
+    }
 
     function getCurrentWeaponSpec() {
       const wt = WEAPON_TYPES.find((w) => w.id === equippedWeaponType) || WEAPON_TYPES[0];
@@ -1186,6 +1348,7 @@
       selectedPouchIndex = ((idx % pouch.length) + pouch.length) % pouch.length;
       renderPouchAndMaterials();
       soundEngine.playSe('click');
+      saveGameState(false);
     }
 
     function getTimePeriodInfo() {
@@ -1239,6 +1402,7 @@
         materialsBag.iron_ore += 2;
         soundEngine.playSe('victory');
         renderPouchAndMaterials();
+        saveGameState(false);
         showResultModal('小型討伐クエスト達成！', `${doneQ.name} を達成しました！<br>報酬：小型獣の牙皮×3、鉄鉱石×2を獲得！`);
       } else if (activeQuest.kind === 'deliver' && (materialsBag[activeQuest.matId] || 0) >= activeQuest.deliverCount) {
         const doneQ = activeQuest;
@@ -1251,6 +1415,7 @@
         }
         soundEngine.playSe('victory');
         renderPouchAndMaterials();
+        saveGameState(false);
         showResultModal('採取クエスト達成！', `${doneQ.name} を達成しました！<br>報酬を獲得して素材袋に追加しました！`);
       }
     }
@@ -1403,7 +1568,7 @@
         const qty = Math.random() < 0.35 ? 2 : 1; materialsBag[ore.matId] += qty;
         soundEngine.playSe('mine');
         notify(`⛏️「${MATERIALS.find((m) => m.id === ore.matId).name} ×${qty}」を入手！`);
-        renderPouchAndMaterials(); checkActiveQuestCompletion();
+        renderPouchAndMaterials(); checkActiveQuestCompletion(); saveGameState(false);
       } else if (target.type === 'carve') {
         boss.carvedCount++; mineAnimTimer = 0.45;
         const isHighRank = boss.spec.id === 'glacies' || boss.spec.id === 'valkanos';
@@ -1413,7 +1578,7 @@
         materialsBag[matId] += qty;
         soundEngine.playSe('carve');
         notify(`🥩「${MATERIALS.find((m) => m.id === matId).name} ×${qty}」を剥ぎ取り！`);
-        renderPouchAndMaterials();
+        renderPouchAndMaterials(); saveGameState(false);
         if (boss.carvedCount >= boss.maxCarves) {
           soundEngine.playSe('victory');
           showResultModal(`${boss.spec.name} 討伐完了！`, `希少素材をすべて剥ぎ取りました！<br>村の鍛冶屋で装備を強化しましょう。`);
@@ -1475,6 +1640,7 @@
           renderPouchAndMaterials();
           notify(`🎉 釣り上げ成功！「${fishDef.name}」をゲット！`);
           checkActiveQuestCompletion();
+          saveGameState(false);
         }
       }
     }
@@ -1547,7 +1713,7 @@
         applyMonsterSpec(spec); boss.alive = true; boss.carvedCount = 0;
         boss.x = targetArea.cx; boss.z = targetArea.cz - 24;
         for (const ore of oreNodes) { ore.respawnTimer = 0; ore.mesh.visible = true; }
-        applyAtmosphere(); renderPouchAndMaterials(); syncHud();
+        applyAtmosphere(); renderPouchAndMaterials(); syncHud(); saveGameState(false);
         notify(`🚀 ${spec.rank}「${spec.name}」討伐に出発！`);
       } else {
         activeQuest = curQ;
@@ -1555,6 +1721,7 @@
         closeModals();
         syncHud();
         checkActiveQuestCompletion();
+        saveGameState(false);
         notify(`📜 依頼「${curQ.name}」を受注しました！`);
       }
     }
@@ -1562,7 +1729,7 @@
     function openBedModal() {
       modalOpen = 'bed';
       bedOverlay.classList.remove('hidden');
-      document.getElementById('bed-info').innerHTML = `現在：<strong>${dayCount}日目 ${getTimePeriodInfo().label}</strong><br>眠ると <strong>${dayCount + 1}日目 朝(06:00)</strong> になり、<br>体力・スタミナ・回復薬が全回復します！`;
+      document.getElementById('bed-info').innerHTML = `現在：<strong>${dayCount}日目 ${getTimePeriodInfo().label}</strong><br>眠ると <strong>${dayCount + 1}日目 朝(06:00)</strong> になり、<br>体力・スタミナ・回復薬が全回復してセーブされます！`;
     }
 
     function sleepUntilNextMorning() {
@@ -1579,6 +1746,7 @@
       applyAtmosphere();
       renderPouchAndMaterials();
       syncHud();
+      saveGameState(false);
       soundEngine.playSe('sleep');
       notify(`☀️ おはようございます！${dayCount}日目の朝を迎えました`);
     }
@@ -1617,8 +1785,8 @@
           card.innerHTML = `<div><div class="g-tier" style="color:${ts.color};">第${ts.tier}段階 / ${ts.label}</div><div class="g-name">${wt.name}【段階${ts.tier}】</div><div class="g-cost">必要素材：${formatCostText(ts.cost)}</div></div>`;
           const btn = document.createElement('button');
           if (isEquipped) { btn.className = 'g-btn done'; btn.textContent = '装備中'; btn.disabled = true; }
-          else if (isOwned) { btn.className = 'g-btn equip'; btn.textContent = '装備する'; btn.addEventListener('click', () => { soundEngine.playSe('craft'); equippedWeaponType = wt.id; equippedWeaponTier = ts.tier; syncVisualEquipment(); renderSmithContent(); syncHud(); notify(`🗡️ ${wt.name}【段階${ts.tier}】を装備！`); }); }
-          else { const affordable = canAfford(ts.cost); btn.className = 'g-btn'; btn.textContent = affordable ? '生産・強化' : '素材不足'; btn.disabled = !affordable; btn.addEventListener('click', () => { if (!canAfford(ts.cost)) return; payCost(ts.cost); ownedList.push(ts.tier); equippedWeaponType = wt.id; equippedWeaponTier = ts.tier; soundEngine.playSe('craft'); syncVisualEquipment(); renderPouchAndMaterials(); renderSmithContent(); syncHud(); notify(`⚒️ ${wt.name}【段階${ts.tier}】を作成＆装備！`); }); }
+          else if (isOwned) { btn.className = 'g-btn equip'; btn.textContent = '装備する'; btn.addEventListener('click', () => { soundEngine.playSe('craft'); equippedWeaponType = wt.id; equippedWeaponTier = ts.tier; syncVisualEquipment(); renderSmithContent(); syncHud(); saveGameState(false); notify(`🗡️ ${wt.name}【段階${ts.tier}】を装備！`); }); }
+          else { const affordable = canAfford(ts.cost); btn.className = 'g-btn'; btn.textContent = affordable ? '生産・強化' : '素材不足'; btn.disabled = !affordable; btn.addEventListener('click', () => { if (!canAfford(ts.cost)) return; payCost(ts.cost); ownedList.push(ts.tier); equippedWeaponType = wt.id; equippedWeaponTier = ts.tier; soundEngine.playSe('craft'); syncVisualEquipment(); renderPouchAndMaterials(); renderSmithContent(); syncHud(); saveGameState(false); notify(`⚒️ ${wt.name}【段階${ts.tier}】を作成＆装備！`); }); }
           card.appendChild(btn); gearGrid.appendChild(card);
         }
       } else {
@@ -1630,15 +1798,15 @@
           card.innerHTML = `<div><div class="g-tier" style="color:${at.capeColor};">防具 第${at.tier}段階</div><div class="g-name">${at.name}</div><div class="g-cost">必要素材：${formatCostText(at.cost)}</div></div>`;
           const btn = document.createElement('button');
           if (isEquipped) { btn.className = 'g-btn done'; btn.textContent = '装備中'; btn.disabled = true; }
-          else if (isOwned) { btn.className = 'g-btn equip'; btn.textContent = '装備する'; btn.addEventListener('click', () => { soundEngine.playSe('craft'); equippedArmorTier = at.tier; syncVisualEquipment(); renderSmithContent(); syncHud(); notify(`🛡️ ${at.name} を装備！`); }); }
-          else { const affordable = canAfford(at.cost); btn.className = 'g-btn'; btn.textContent = affordable ? '防具を生産' : '素材不足'; btn.disabled = !affordable; btn.addEventListener('click', () => { if (!canAfford(at.cost)) return; payCost(at.cost); unlockedArmorTiers.push(at.tier); equippedArmorTier = at.tier; soundEngine.playSe('craft'); syncVisualEquipment(); renderPouchAndMaterials(); renderSmithContent(); syncHud(); notify(`🛡️ ${at.name} を生産＆装備！`); }); }
+          else if (isOwned) { btn.className = 'g-btn equip'; btn.textContent = '装備する'; btn.addEventListener('click', () => { soundEngine.playSe('craft'); equippedArmorTier = at.tier; syncVisualEquipment(); renderSmithContent(); syncHud(); saveGameState(false); notify(`🛡️ ${at.name} を装備！`); }); }
+          else { const affordable = canAfford(at.cost); btn.className = 'g-btn'; btn.textContent = affordable ? '防具を生産' : '素材不足'; btn.disabled = !affordable; btn.addEventListener('click', () => { if (!canAfford(at.cost)) return; payCost(at.cost); unlockedArmorTiers.push(at.tier); equippedArmorTier = at.tier; soundEngine.playSe('craft'); syncVisualEquipment(); renderPouchAndMaterials(); renderSmithContent(); syncHud(); saveGameState(false); notify(`🛡️ ${at.name} を生産＆装備！`); }); }
           card.appendChild(btn); gearGrid.appendChild(card);
         }
       }
     }
 
     function showResultModal(title, bodyHtml) { modalOpen = 'result'; document.getElementById('res-title').textContent = title; document.getElementById('res-body').innerHTML = bodyHtml; resultOverlay.classList.remove('hidden'); }
-    function returnToVillage() { closeModals(); telegraphRing.visible = false; currentAreaId = -1; lastAreaMoveCooldown = 1.0; player.x = VILLAGE.cx; player.z = VILLAGE.cz + 8; player.y = 0; player.knockTimer = 0; player.hp = player.maxHp; player.stamina = player.maxStamina; applyAtmosphere(); syncHud(); notify('🌸 コモレビ里に帰還しました'); }
+    function returnToVillage() { closeModals(); telegraphRing.visible = false; currentAreaId = -1; lastAreaMoveCooldown = 1.0; player.x = VILLAGE.cx; player.z = VILLAGE.cz + 8; player.y = 0; player.knockTimer = 0; player.hp = player.maxHp; player.stamina = player.maxStamina; applyAtmosphere(); syncHud(); saveGameState(false); notify('🌸 コモレビ里に帰還しました'); }
     function closeModals() { modalOpen = null; questOverlay.classList.add('hidden'); smithOverlay.classList.add('hidden'); bedOverlay.classList.add('hidden'); resultOverlay.classList.add('hidden'); }
 
     // =========================================================================
@@ -1698,6 +1866,7 @@
         renderPouchAndMaterials();
         notify(`🐾 ${sm.name}を討伐！小型獣の牙皮を入手`);
         checkActiveQuestCompletion();
+        saveGameState(false);
       }
     }
 
@@ -1734,6 +1903,7 @@
         bossModelPivot.position.set(0, 0, 0); bossModelPivot.rotation.set(0, 0, 0);
         bossGroup.rotation.x = Math.PI * 0.42; bossGroup.position.y = 1.1;
         soundEngine.playSe('victory');
+        saveGameState(false);
         notify(`🎉 ${boss.spec.name}討伐！近づいて [F] で素材を剥ぎ取ろう！`);
       }
     }
@@ -1789,13 +1959,18 @@
       player._pendingReachMult = isCharged ? 1.25 : (stepNum === 3 ? 1.18 : 1.0);
     }
 
-    function beginPressQ() {
+    let qChargePointerId = null;
+
+    function beginPressQ(pointerId = null) {
       if (modalOpen || fishingState.active || currentAreaId === -1 || player.evadeTimer > 0 || player.knockTimer > 0) return;
+      if (pointerId !== null) qChargePointerId = pointerId;
       player.chargingQ = true;
       player.chargeTime = 0;
     }
 
-    function releasePressQ() {
+    function releasePressQ(pointerId = null) {
+      if (pointerId !== null && qChargePointerId !== null && pointerId !== qChargePointerId) return;
+      qChargePointerId = null;
       if (!player.chargingQ) return;
       const held = player.chargeTime;
       player.chargingQ = false;
@@ -1841,21 +2016,21 @@
       else if (item.id === 'trap') { item.count--; soundEngine.playSe('trap'); const ring = new THREE.Mesh(new THREE.RingGeometry(1.2, 2.8, 24), new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })); ring.rotation.x = -Math.PI / 2; ring.position.set(player.x, 0.25, player.z); scene.add(ring); deployedTraps.push({ x: player.x, z: player.z, areaId: currentAreaId, timer: 28.0, mesh: ring }); notify('🪤 シビレ罠を設置！'); }
       else if (item.id === 'bomb') { item.count--; soundEngine.playSe('trap'); const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.6, 12), new THREE.MeshStandardMaterial({ color: '#b91c1c', roughness: 0.5 })); keg.position.set(player.x, 0.8, player.z); scene.add(keg); deployedBombs.push({ x: player.x, z: player.z, areaId: currentAreaId, fuse: 2.2, mesh: keg }); notify('💣 大タル爆弾を設置！'); }
       else if (item.id === 'flash') { item.count--; soundEngine.playSe('flash'); spawnExplosion(player.x + Math.sin(player.yaw) * 5, player.z + Math.cos(player.yaw) * 5, 3.6, '#fef08a'); if (boss.alive && Math.hypot(boss.x - player.x, boss.z - player.z) < 22 && boss.areaId === currentAreaId) { boss.stunTimer = 3.5; boss.state = 'idle'; telegraphRing.visible = false; notify('✨ 閃光玉ヒット！'); } else notify('✨ 閃光玉を炸裂させた'); }
-      renderPouchAndMaterials(); syncHud();
+      renderPouchAndMaterials(); syncHud(); saveGameState(false);
     }
 
     function actionSpaceEvade() {
       if (modalOpen || fishingState.active || player.knockTimer > 0 || player.evadeTimer > 0 || player.evadeCd > 0) return;
       const cost = player.dashBuffTimer > 0 ? 7 : 16;
       if (player.stamina < cost) { notify('スタミナが足りない！'); return; }
-      player.chargingQ = false; player.chargeTime = 0; chargeHud.classList.remove('show');
+      player.chargingQ = false; player.chargeTime = 0; qChargePointerId = null; chargeHud.classList.remove('show');
       player.stamina -= cost; player.evadeTimer = player.evadeDur; player.evadeCd = 0.38; player.invuln = 0.44; player.qTimer = 0; player.eTimer = 0;
       soundEngine.playSe('evade');
       notify('💨 前転回避！');
     }
 
     function toggleTargetCamera() { targetCameraEnabled = !targetCameraEnabled; soundEngine.playSe('click'); notify(targetCameraEnabled ? '🎯 ターゲットカメラ ON' : '📷 ターゲットカメラ OFF'); syncHud(); }
-    function cycleWeatherManual() { weatherIndex = (weatherIndex + 1) % WEATHERS.length; applyAtmosphere(); syncHud(); soundEngine.playSe('click'); notify(`天候が「${WEATHERS[weatherIndex].label}」に変わりました`); }
+    function cycleWeatherManual() { weatherIndex = (weatherIndex + 1) % WEATHERS.length; applyAtmosphere(); syncHud(); saveGameState(false); soundEngine.playSe('click'); notify(`天候が「${WEATHERS[weatherIndex].label}」に変わりました`); }
 
     const keysDown = new Set();
     window.addEventListener('keydown', (e) => {
@@ -1895,7 +2070,9 @@
       }
     }, { passive: true });
 
+    // マルチタッチ対応の左ジョイスティック（pointerId単位で管理）
     let touchJoyVec = { x: 0, z: 0 };
+    let joyPointerId = null;
     let mobileDashHold = false;
     const joyBase = document.getElementById('joy-base');
     const joyKnob = document.getElementById('joy-knob');
@@ -1918,41 +2095,89 @@
     }
 
     function resetJoystick() {
+      joyPointerId = null;
       joyKnob.style.transform = 'translate(0px, 0px)';
       touchJoyVec.x = 0;
       touchJoyVec.z = 0;
     }
 
-    joyBase.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.touches[0]; updateJoystick(t.clientX, t.clientY); }, { passive: false });
-    joyBase.addEventListener('touchmove', (e) => { e.preventDefault(); const t = e.touches[0]; updateJoystick(t.clientX, t.clientY); }, { passive: false });
-    joyBase.addEventListener('touchend', (e) => { e.preventDefault(); resetJoystick(); }, { passive: false });
-    joyBase.addEventListener('touchcancel', resetJoystick);
+    joyBase.addEventListener('pointerdown', (e) => {
+      if (joyPointerId !== null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      joyPointerId = e.pointerId;
+      try { joyBase.setPointerCapture(e.pointerId); } catch (_) {}
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      updateJoystick(e.clientX, e.clientY);
+    });
+    joyBase.addEventListener('pointerup', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      e.preventDefault();
+      resetJoystick();
+    });
+    joyBase.addEventListener('pointercancel', (e) => {
+      if (e.pointerId !== joyPointerId) return;
+      resetJoystick();
+    });
 
+    // マルチタッチ対応のアクションボタン（移動中も独立して押下・解放可能）
     const btnQ = document.getElementById('btn-q');
     const mBtnQ = document.getElementById('m-btn-q');
-    btnQ.addEventListener('pointerdown', (e) => { e.preventDefault(); beginPressQ(); });
-    mBtnQ.addEventListener('pointerdown', (e) => { e.preventDefault(); if (fishingState.active) onFishReelAction(); else beginPressQ(); });
-    window.addEventListener('pointerup', () => { if (player.chargingQ) releasePressQ(); });
+    btnQ.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      beginPressQ(e.pointerId);
+    });
+    mBtnQ.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (fishingState.active) onFishReelAction();
+      else beginPressQ(e.pointerId);
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (player.chargingQ) releasePressQ(e.pointerId);
+    });
+    window.addEventListener('pointercancel', (e) => {
+      if (player.chargingQ) releasePressQ(e.pointerId);
+    });
+
+    function bindInstantMobileBtn(id, handler) {
+      const el = document.getElementById(id);
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        handler();
+      });
+    }
 
     document.getElementById('btn-f').addEventListener('click', performInteractF);
     document.getElementById('btn-e').addEventListener('click', actionE);
     document.getElementById('btn-r').addEventListener('click', actionR);
     document.getElementById('btn-space').addEventListener('click', actionSpaceEvade);
 
-    document.getElementById('m-btn-f').addEventListener('click', () => { if (fishingState.active) onFishReelAction(); else performInteractF(); });
-    document.getElementById('m-btn-e').addEventListener('click', actionE);
-    document.getElementById('m-btn-space').addEventListener('click', actionSpaceEvade);
-    document.getElementById('m-btn-r').addEventListener('click', actionR);
-    document.getElementById('m-btn-item').addEventListener('click', () => selectItemIndex(selectedPouchIndex + 1));
-    document.getElementById('m-btn-dash').addEventListener('click', () => { mobileDashHold = !mobileDashHold; notify(mobileDashHold ? '🏃 常時ダッシュ ON' : '🚶 通常移動'); });
-    document.getElementById('m-btn-cam').addEventListener('click', toggleTargetCamera);
-    document.getElementById('m-btn-weather').addEventListener('click', cycleWeatherManual);
+    bindInstantMobileBtn('m-btn-f', () => { if (fishingState.active) onFishReelAction(); else performInteractF(); });
+    bindInstantMobileBtn('m-btn-e', actionE);
+    bindInstantMobileBtn('m-btn-space', actionSpaceEvade);
+    bindInstantMobileBtn('m-btn-r', actionR);
+    bindInstantMobileBtn('m-btn-item', () => selectItemIndex(selectedPouchIndex + 1));
+    bindInstantMobileBtn('m-btn-dash', () => { mobileDashHold = !mobileDashHold; notify(mobileDashHold ? '🏃 常時ダッシュ ON' : '🚶 通常移動'); });
+    bindInstantMobileBtn('m-btn-cam', toggleTargetCamera);
+    bindInstantMobileBtn('m-btn-weather', cycleWeatherManual);
 
     document.getElementById('fish-reel-btn').addEventListener('click', onFishReelAction);
     document.getElementById('fish-cancel-btn').addEventListener('click', () => stopFishingMinigame('釣りをやめました'));
     document.getElementById('audio-toggle-btn').addEventListener('click', () => {
       const on = soundEngine.toggle();
       document.getElementById('audio-toggle-btn').textContent = on ? '🔊 BGM/SE: ON' : '🔇 BGM/SE: OFF';
+    });
+    document.getElementById('reset-save-btn').addEventListener('click', () => {
+      if (confirm('保存データを初期化して最初からやり直しますか？')) {
+        resetSaveData();
+      }
     });
     promptEl.addEventListener('click', performInteractF);
 
@@ -2012,6 +2237,7 @@
       player.hurtTimer = 0.28;
       player.chargingQ = false;
       player.chargeTime = 0;
+      qChargePointerId = null;
       player.qTimer = 0;
       player.eTimer = 0;
       chargeHud.classList.remove('show');
@@ -2043,6 +2269,7 @@
       soundEngine.playSe('hurt');
       spawnBloodSplash(player.x, 1.4, player.z, 12, 0.95);
       triggerHitFeedback(true);
+      saveGameState(false);
       notify(`💥 ${label}（-${dmg} 吹っ飛び！）`);
       if (player.hp <= 0) showResultModal('力尽きました…', `体力が尽きて拠点へ戻ります。<br>鍛冶屋で防具を強化すると被ダメージを抑えられます。`);
     }
@@ -2179,6 +2406,11 @@
       }
 
       elapsed += dt;
+      autoSaveAccum += dt;
+      if (autoSaveAccum >= 5.0) {
+        autoSaveAccum = 0;
+        saveGameState(false);
+      }
 
       if (player.comboWindowTimer > 0) {
         player.comboWindowTimer = Math.max(0, player.comboWindowTimer - dt);
@@ -2199,6 +2431,7 @@
         timeOfDayMinutes -= 24 * 60;
         dayCount += 1;
         if (Math.random() < 0.45) weatherIndex = (weatherIndex + 1) % WEATHERS.length;
+        saveGameState(false);
         notify(`🌅 ${dayCount}日目になりました！`);
       }
 
@@ -2273,6 +2506,7 @@
             currentAreaId = gate.toId; player.x = gate.destX; player.z = gate.destZ; player.y = 0; player.knockTimer = 0; lastAreaMoveCooldown = 1.0;
             soundEngine.playSe('warp');
             applyAtmosphere();
+            saveGameState(false);
             notify(`🗺️ ${getZoneById(currentAreaId).name} へ移動！`);
             break;
           }
@@ -2543,7 +2777,11 @@
     }
 
     window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+    window.addEventListener('beforeunload', () => { saveGameState(false); });
+
+    const loadedSave = loadGameState();
     syncVisualEquipment(); renderPouchAndMaterials(); applyAtmosphere(); syncHud(); drawMinimap();
+    if (loadedSave) notify('💾 セーブデータを読み込みました');
 
     let prevNow = performance.now();
     function loop(now) {

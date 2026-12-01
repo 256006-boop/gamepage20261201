@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スーパーRPGアクション 2D</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans JP", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .game-wrapper {
+      width: 100%;
+      max-width: 980px;
+      background: #1e293b;
+      border: 3px solid #334155;
+      border-radius: 14px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+
+    .game-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 18px;
+      background: #0f172a;
+      border-bottom: 2px solid #334155;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .hud-item span {
+      color: #facc15;
+    }
+
+    .hud-hp span { color: #4ade80; }
+    .hud-mp span { color: #38bdf8; }
+
+    .nav-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-regen {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-regen:hover { background: #b91c1c; }
+
+    .btn-rpg-link {
+      background: #2563eb;
+      color: #ffffff;
+    }
+    .btn-rpg-link:hover { background: #1d4ed8; }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      image-rendering: pixelated;
+    }
+
+    .game-bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 18px;
+      background: #0f172a;
+      border-top: 2px solid #334155;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    .touch-controls {
+      display: none;
+      gap: 8px;
+    }
+
+    .touch-btn {
+      background: #334155;
+      color: #ffffff;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 768px) {
+      .touch-controls { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <div class="game-top-bar">
+      <div class="hud-group">
+        <div class="hud-item">AREA <span id="hud-stage">1</span> (<span id="hud-biome">草原</span>)</div>
+        <div class="hud-item">Lv.<span id="hud-lv">1</span></div>
+        <div class="hud-item hud-hp">HP <span id="hud-hp">30/30</span></div>
+        <div class="hud-item hud-mp">MP <span id="hud-mp">15/15</span></div>
+        <div class="hud-item">ATK <span id="hud-atk">5</span></div>
+        <div class="hud-item">EXP <span id="hud-exp">0/20</span></div>
+        <div class="hud-item">GOLD <span id="hud-gold">0</span>G</div>
+      </div>
+      <div class="nav-btns">
+        <button class="btn btn-regen" onclick="generateRandomStage(true)">新ランダムステージ</button>
+        <a class="btn btn-rpg-link" href="rpg.html">ドラクエ風RPGへ ➔</a>
+      </div>
+    </div>
+
+    <canvas id="game-canvas" width="960" height="540"></canvas>
+
+    <div class="game-bottom-bar">
+      <div><strong>← →</strong> 移動 / <strong>↑</strong> or <strong>Space</strong> ジャンプ / <strong>Shift</strong> ダッシュ / <strong>Z</strong> メラ魔法(MP3) / <strong>X</strong> ホイミ回復(MP4)</div>
+      <div class="touch-controls">
+        <button class="touch-btn" id="btn-left">◀</button>
+        <button class="touch-btn" id="btn-right">▶</button>
+        <button class="touch-btn" id="btn-jump">JUMP</button>
+        <button class="touch-btn" id="btn-magic">魔法</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+
+    const GRAVITY = 0.55;
+    const GROUND_Y = 468;
+    let levelWidth = 6400;
+    let stageNum = 1;
+
+    // 5種類の背景バイオーム定義
+    const BIOMES = [
+      {
+        name: '草原の王国',
+        skyTop: '#2563eb', skyBottom: '#93c5fd',
+        groundMain: '#b45309', groundTop: '#16a34a',
+        hillColor: '#22c55e', cloudColor: 'rgba(255,255,255,0.9)',
+        snow: false, stars: false, embers: false
+      },
+      {
+        name: '黄昏の荒野',
+        skyTop: '#7c2d12', skyBottom: '#fb923c',
+        groundMain: '#78350f', groundTop: '#d97706',
+        hillColor: '#9a3412', cloudColor: 'rgba(254,215,170,0.75)',
+        snow: false, stars: false, embers: false
+      },
+      {
+        name: '星降る夜の森',
+        skyTop: '#090d16', skyBottom: '#1e1b4b',
+        groundMain: '#1e293b', groundTop: '#0f766e',
+        hillColor: '#115e59', cloudColor: 'rgba(148,163,184,0.25)',
+        snow: false, stars: true, embers: false
+      },
+      {
+        name: '白銀の雪原',
+        skyTop: '#0284c7', skyBottom: '#e0f2fe',
+        groundMain: '#475569', groundTop: '#f8fafc',
+        hillColor: '#bae6fd', cloudColor: 'rgba(255,255,255,0.95)',
+        snow: true, stars: false, embers: false
+      },
+      {
+        name: '灼熱の火山地帯',
+        skyTop: '#450a0a', skyBottom: '#b91c1c',
+        groundMain: '#292524', groundTop: '#ea580c',
+        hillColor: '#7f1d1d', cloudColor: 'rgba(68,64,60,0.6)',
+        snow: false, stars: false, embers: true
+      }
+    ];
+
+    let currentBiome = BIOMES[0];
+
+    // プレイヤーのRPGステータス（ステージを跨いで引き継ぎ）
+    const rpgStats = {
+      lv: 1,
+      hp: 30,
+      maxHp: 30,
+      mp: 15,
+      maxMp: 15,
+      atk: 5,
+      exp: 0,
+      nextExp: 20,
+      gold: 0,
+      weapon: 'ひのきのぼう'
+    };
+
+    const keys = { ArrowLeft: false, ArrowRight: false, Shift: false };
+    let player, platforms, movingPlatforms, springs, chests, items, magicShots, coins, enemies, hazards, goal, particles, floatingTexts, bgParticles;
+    let cameraX = 0;
+    let frameCount = 0;
+    let gameStatus = 'playing';
+
+    function updateHud() {
+      document.getElementById('hud-stage').textContent = stageNum;
+      document.getElementById('hud-biome').textContent = currentBiome.name;
+      document.getElementById('hud-lv').textContent = rpgStats.lv;
+      document.getElementById('hud-hp').textContent = `${rpgStats.hp}/${rpgStats.maxHp}`;
+      document.getElementById('hud-mp').textContent = `${rpgStats.mp}/${rpgStats.maxMp}`;
+      document.getElementById('hud-atk').textContent = rpgStats.atk;
+      document.getElementById('hud-exp').textContent = `${rpgStats.exp}/${rpgStats.nextExp}`;
+      document.getElementById('hud-gold').textContent = rpgStats.gold;
+    }
+
+    function addPopText(text, x, y, color = '#ffffff') {
+      floatingTexts.push({ text, x, y, color, life: 55 });
+    }
+
+    function spawnParticles(x, y, color, count = 10) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.85) * 7,
+          color,
+          life: 25 + Math.random() * 15
+        });
+      }
+    }
+
+    function gainExp(amount, x, y) {
+      rpgStats.exp += amount;
+      addPopText(`+${amount} EXP`, x, y, '#fde047');
+      while (rpgStats.exp >= rpgStats.nextExp) {
+        rpgStats.exp -= rpgStats.nextExp;
+        rpgStats.lv++;
+        rpgStats.nextExp = Math.floor(rpgStats.nextExp * 1.45);
+        rpgStats.maxHp += 10;
+        rpgStats.hp = rpgStats.maxHp;
+        rpgStats.maxMp += 5;
+        rpgStats.mp = rpgStats.maxMp;
+        rpgStats.atk += 3;
+        addPopText(`LEVEL UP! Lv.${rpgStats.lv}`, player.x, player.y - 24, '#4ade80');
+        spawnParticles(player.x + 14, player.y + 18, '#4ade80', 22);
+      }
+      updateHud();
+    }
+
+    // ランダムステージ自動生成
+    function generateRandomStage(resetAll = false) {
+      if (resetAll) {
+        stageNum = 1;
+        Object.assign(rpgStats, {
+          lv: 1, hp: 30, maxHp: 30, mp: 15, maxMp: 15, atk: 5, exp: 0, nextExp: 20, gold: 0, weapon: 'ひのきのぼう'
+        });
+      } else {
+        rpgStats.hp = rpgStats.maxHp;
+        rpgStats.mp = rpgStats.maxMp;
+      }
+
+      // ランダムに背景バイオームを選択
+      currentBiome = BIOMES[(stageNum - 1 + Math.floor(Math.random() * BIOMES.length)) % BIOMES.length];
+      levelWidth = 5600 + stageNum * 600;
+      gameStatus = 'playing';
+      frameCount = 0;
+
+      player = {
+        x: 80, y: 360, w: 28, h: 40,
+        vx: 0, vy: 0, onGround: false, facing: 1,
+        invincibleTimer: 0, ridingPlatform: null
+      };
+
+      platforms = [];
+      movingPlatforms = [];
+      springs = [];
+      chests = [];
+      items = [];
+      magicShots = [];
+      coins = [];
+      enemies = [];
+      hazards = [];
+      particles = [];
+      floatingTexts = [];
+      bgParticles = [];
+
+      // 背景用の雪・星・火の粉パーティクル初期化
+      for (let i = 0; i < 90; i++) {
+        bgParticles.push({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: 1 + Math.random() * 2.5,
+          speed: 0.5 + Math.random() * 1.5
+        });
+      }
+
+      // スタート地面
+      platforms.push({ x: 0, y: GROUND_Y, w: 680, h: 72, type: 'ground' });
+      platforms.push({ x: 260, y: 350, w: 36, h: 36, type: 'qblock', hit: false });
+      chests.push({ x: 420, y: GROUND_Y - 28, w: 32, h: 28, opened: false });
+
+      let cursorX = 680;
+      const weaponNames = ['どうのつるぎ', 'はがねのつるぎ', 'ほのおのつるぎ', 'ロトのつるぎ'];
+
+      while (cursorX < levelWidth - 950) {
+        const pattern = Math.floor(Math.random() * 5);
+
+        if (pattern === 0) {
+          // パターン0：穴＋空中足場＋宝箱
+          const gap = 110 + Math.floor(Math.random() * 50);
+          cursorX += gap;
+          const segW = 480 + Math.floor(Math.random() * 220);
+          platforms.push({ x: cursorX, y: GROUND_Y, w: segW, h: 72, type: 'ground' });
+
+          const platY = 330 - Math.floor(Math.random() * 40);
+          platforms.push({ x: cursorX + 110, y: platY, w: 144, h: 28, type: 'brick' });
+          platforms.push({ x: cursorX + 164, y: platY - 110, w: 36, h: 36, type: 'qblock', hit: false });
+
+          if (Math.random() < 0.55) {
+            chests.push({ x: cursorX + segW - 90, y: GROUND_Y - 28, w: 32, h: 28, opened: false });
+          }
+          spawnEnemyGroup(cursorX + 80, cursorX + segW - 80, GROUND_Y);
+          cursorX += segW;
+
+        } else if (pattern === 1) {
+          // パターン1：動くリフト連続地帯
+          cursorX += 90;
+          const liftCount = 2 + Math.floor(Math.random() * 2);
+          for (let i = 0; i < liftCount; i++) {
+            const vertical = i % 2 === 1;
+            movingPlatforms.push({
+              x: cursorX,
+              y: vertical ? 360 : 370 - i * 25,
+              w: 110,
+              h: 20,
+              startX: cursorX,
+              endX: vertical ? cursorX : cursorX + 150,
+              startY: vertical ? 240 : 370 - i * 25,
+              endY: vertical ? 410 : 370 - i * 25,
+              speed: 1.8 + Math.random() * 1.0,
+              dir: 1,
+              dx: 0,
+              dy: 0
+            });
+            coins.push({ x: cursorX + 55, y: 290, got: false });
+            cursorX += vertical ? 190 : 310;
+          }
+          const landW = 420;
+          platforms.push({ x: cursorX, y: GROUND_Y, w: landW, h: 72, type: 'ground' });
+          cursorX += landW;
+
+        } else if (pattern === 2) {
+          // パターン2：トゲ罠＋バネジャンプ台＋高所足場
+          cursorX += 80;
+          const segW = 620;
+          platforms.push({ x: cursorX, y: GROUND_Y, w: segW, h: 72, type: 'ground' });
+          springs.push({ x: cursorX + 70, y: GROUND_Y - 24, w: 32, h: 24, bounce: -16, compressed: 0 });
+          hazards.push({ x: cursorX + 190, y: GROUND_Y - 18, w: 112, h: 18 });
+          platforms.push({ x: cursorX + 180, y: 270, w: 160, h: 28, type: 'brick' });
+          chests.push({ x: cursorX + 244, y: 242, w: 32, h: 28, opened: false });
+
+          for (let c = 0; c < 4; c++) {
+            coins.push({ x: cursorX + 380 + c * 36, y: 330, got: false });
+          }
+          spawnEnemyGroup(cursorX + 350, cursorX + segW - 60, GROUND_Y);
+          cursorX += segW;
+
+        } else if (pattern === 3) {
+          // パターン3：土管＆階段アスレチック
+          cursorX += 100;
+          const segW = 640;
+          platforms.push({ x: cursorX, y: GROUND_Y, w: segW, h: 72, type: 'ground' });
+          platforms.push({ x: cursorX + 120, y: GROUND_Y - 76, w: 52, h: 76, type: 'pipe' });
+          platforms.push({ x: cursorX + 320, y: GROUND_Y - 105, w: 52, h: 105, type: 'pipe' });
+
+          enemies.push({
+            x: cursorX + 220, y: 240, w: 32, h: 32,
+            vx: -1.8, type: 'bat', baseY: 240, phase: Math.random() * 3,
+            minX: cursorX + 100, maxX: cursorX + 480,
+            hp: 6 + stageNum * 4, maxHp: 6 + stageNum * 4, exp: 12 + stageNum * 4, alive: true
+          });
+          cursorX += segW;
+
+        } else {
+          // パターン4：モンスター軍団エリア
+          cursorX += 90;
+          const segW = 700;
+          platforms.push({ x: cursorX, y: GROUND_Y, w: segW, h: 72, type: 'ground' });
+          platforms.push({ x: cursorX + 220, y: 340, w: 220, h: 28, type: 'brick' });
+          platforms.push({ x: cursorX + 312, y: 340, w: 36, h: 36, type: 'qblock', hit: false });
+          spawnEnemyGroup(cursorX + 90, cursorX + segW - 90, GROUND_Y, true);
+          cursorX += segW;
+        }
+      }
+
+      // ゴール広場＆ボス守護者
+      const goalAreaX = cursorX + 110;
+      platforms.push({ x: goalAreaX, y: GROUND_Y, w: levelWidth - goalAreaX, h: 72, type: 'ground' });
+
+      // 階段
+      for (let s = 0; s < 5; s++) {
+        platforms.push({
+          x: goalAreaX + 140 + s * 36,
+          y: GROUND_Y - (s + 1) * 36,
+          w: 36,
+          h: (s + 1) * 36,
+          type: 'step'
+        });
+      }
+
+      // エリアボス（ドラゴン風モンスター）
+      const bossHp = 22 + stageNum * 12;
+      enemies.push({
+        x: goalAreaX + 460,
+        y: GROUND_Y - 64,
+        w: 56,
+        h: 64,
+        vx: -1.6,
+        type: 'dragon',
+        minX: goalAreaX + 360,
+        maxX: goalAreaX + 610,
+        hp: bossHp,
+        maxHp: bossHp,
+        exp: 40 + stageNum * 15,
+        alive: true
+      });
+
+      goal = {
+        x: goalAreaX + 680,
+        y: GROUND_Y - 240,
+        h: 240
+      };
+
+      updateHud();
+    }
+
+    function spawnEnemyGroup(minX, maxX, groundY, dense = false) {
+      const count = dense ? 3 : 2;
+      const span = (maxX - minX) / count;
+      for (let i = 0; i < count; i++) {
+        const ex = minX + i * span + 30;
+        const r = Math.random();
+        if (r < 0.45) {
+          // スライム風
+          const hp = 5 + stageNum * 3;
+          enemies.push({
+            x: ex, y: groundY - 30, w: 32, h: 30,
+            vx: -1.4 - Math.random() * 0.6, type: 'slime',
+            minX: Math.max(minX, ex - 120), maxX: Math.min(maxX, ex + 120),
+            hp, maxHp: hp, exp: 8 + stageNum * 3, alive: true
+          });
+        } else if (r < 0.8) {
+          // がいこつ剣士風
+          const hp = 10 + stageNum * 5;
+          enemies.push({
+            x: ex, y: groundY - 42, w: 30, h: 42,
+            vx: -1.8 - Math.random() * 0.6, type: 'skeleton',
+            minX: Math.max(minX, ex - 140), maxX: Math.min(maxX, ex + 140),
+            hp, maxHp: hp, exp: 14 + stageNum * 4, alive: true
+          });
+        } else {
+          // ドラキー風（空中）
+          const hp = 6 + stageNum * 3;
+          enemies.push({
+            x: ex, y: groundY - 160, w: 32, h: 28,
+            vx: -1.9, type: 'bat', baseY: groundY - 160, phase: i,
+            minX: Math.max(minX, ex - 150), maxX: Math.min(maxX, ex + 150),
+            hp, maxHp: hp, exp: 10 + stageNum * 3, alive: true
+          });
+        }
+      }
+    }
+
+    // キー・ボタン入力
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
+      if (e.key === 'ArrowLeft') keys.ArrowLeft = true;
+      if (e.key === 'ArrowRight') keys.ArrowRight = true;
+      if (e.key === 'Shift') keys.Shift = true;
+
+      if (e.key === 'ArrowUp' || e.key === ' ') {
+        if (gameStatus === 'clear') {
+          stageNum++;
+          generateRandomStage(false);
+        } else if (gameStatus === 'gameover') {
+          generateRandomStage(true);
+        } else {
+          jumpPlayer();
+        }
+      }
+
+      if (e.key === 'z' || e.key === 'Z') castMera();
+      if (e.key === 'x' || e.key === 'X') castHoimi();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft') keys.ArrowLeft = false;
+      if (e.key === 'ArrowRight') keys.ArrowRight = false;
+      if (e.key === 'Shift') keys.Shift = false;
+    });
+
+    function bindTouch(id, downFn, upFn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('touchstart', (e) => { e.preventDefault(); downFn(); });
+      el.addEventListener('touchend', (e) => { e.preventDefault(); upFn(); });
+    }
+    bindTouch('btn-left', () => keys.ArrowLeft = true, () => keys.ArrowLeft = false);
+    bindTouch('btn-right', () => keys.ArrowRight = true, () => keys.ArrowRight = false);
+    bindTouch('btn-jump', () => {
+      if (gameStatus === 'clear') { stageNum++; generateRandomStage(false); }
+      else if (gameStatus === 'gameover') generateRandomStage(true);
+      else jumpPlayer();
+    }, () => {});
+    bindTouch('btn-magic', () => castMera(), () => {});
+
+    function jumpPlayer() {
+      if (player.onGround) {
+        player.vy = keys.Shift ? -14.2 : -12.8;
+        player.onGround = false;
+        player.ridingPlatform = null;
+      }
+    }
+
+    // 攻撃魔法メラ（MP3消費）
+    function castMera() {
+      if (gameStatus !== 'playing') return;
+      if (rpgStats.mp < 3) {
+        addPopText('MPが足りない！', player.x, player.y - 12, '#94a3b8');
+        return;
+      }
+      rpgStats.mp -= 3;
+      updateHud();
+      magicShots.push({
+        x: player.facing === 1 ? player.x + player.w : player.x - 14,
+        y: player.y + 14,
+        w: 14, h: 14,
+        vx: player.facing * 8.5,
+        vy: 0,
+        dmg: rpgStats.atk + 4,
+        life: 55
+      });
+    }
+
+    // 回復魔法ホイミ（MP4消費）
+    function castHoimi() {
+      if (gameStatus !== 'playing') return;
+      if (rpgStats.mp < 4) {
+        addPopText('MPが足りない！', player.x, player.y - 12, '#94a3b8');
+        return;
+      }
+      if (rpgStats.hp >= rpgStats.maxHp) return;
+      rpgStats.mp -= 4;
+      const heal = 15 + rpgStats.lv * 3;
+      rpgStats.hp = Math.min(rpgStats.maxHp, rpgStats.hp + heal);
+      updateHud();
+      addPopText(`ホイミ！ +${heal} HP`, player.x, player.y - 16, '#4ade80');
+      spawnParticles(player.x + 14, player.y + 20, '#4ade80', 14);
+    }
+
+    function damagePlayer(dmg) {
+      if (player.invincibleTimer > 0) return;
+      rpgStats.hp = Math.max(0, rpgStats.hp - dmg);
+      player.invincibleTimer = 70;
+      updateHud();
+      addPopText(`-${dmg}`, player.x + 8, player.y - 10, '#f87171');
+      spawnParticles(player.x + 14, player.y + 20, '#ef4444', 12);
+      if (rpgStats.hp <= 0) {
+        gameStatus = 'gameover';
+      }
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function update() {
+      if (gameStatus !== 'playing') return;
+      frameCount++;
+
+      // 動くリフト
+      for (const mp of movingPlatforms) {
+        const px = mp.x, py = mp.y;
+        if (mp.startX !== mp.endX) {
+          mp.x += mp.speed * mp.dir;
+          if (mp.x <= mp.startX || mp.x >= mp.endX) mp.dir *= -1;
+        }
+        if (mp.startY !== mp.endY) {
+          mp.y += mp.speed * mp.dir;
+          if (mp.y <= mp.startY || mp.y >= mp.endY) mp.dir *= -1;
+        }
+        mp.dx = mp.x - px;
+        mp.dy = mp.y - py;
+      }
+
+      if (player.onGround && player.ridingPlatform) {
+        player.x += player.ridingPlatform.dx;
+        player.y += player.ridingPlatform.dy;
+      }
+
+      if (player.invincibleTimer > 0) player.invincibleTimer--;
+
+      // 横移動
+      const maxSpeed = keys.Shift ? 6.4 : 4.4;
+      if (keys.ArrowLeft) {
+        player.vx = Math.max(-maxSpeed, player.vx - 0.6);
+        player.facing = -1;
+      } else if (keys.ArrowRight) {
+        player.vx = Math.min(maxSpeed, player.vx + 0.6);
+        player.facing = 1;
+      } else {
+        player.vx *= 0.8;
+        if (Math.abs(player.vx) < 0.1) player.vx = 0;
+      }
+
+      player.x += player.vx;
+      if (player.x < 0) player.x = 0;
+      if (player.x > levelWidth - player.w) player.x = levelWidth - player.w;
+
+      const solids = [...platforms, ...movingPlatforms];
+      for (const p of solids) {
+        if (rectsOverlap(player, p)) {
+          if (player.vx > 0) player.x = p.x - player.w;
+          else if (player.vx < 0) player.x = p.x + p.w;
+          player.vx = 0;
+        }
+      }
+
+      // 縦移動
+      player.vy += GRAVITY;
+      player.y += player.vy;
+      player.onGround = false;
+      player.ridingPlatform = null;
+
+      for (const p of solids) {
+        if (rectsOverlap(player, p)) {
+          if (player.vy > 0) {
+            player.y = p.y - player.h;
+            player.vy = 0;
+            player.onGround = true;
+            if (p.dx !== undefined) player.ridingPlatform = p;
+          } else if (player.vy < 0) {
+            player.y = p.y + p.h;
+            player.vy = 1.5;
+            if (p.type === 'qblock' && !p.hit) {
+              p.hit = true;
+              rpgStats.gold += 15;
+              updateHud();
+              addPopText('+15 GOLD', p.x, p.y - 12, '#facc15');
+              spawnParticles(p.x + 18, p.y, '#facc15', 8);
+            }
+          }
+        }
+      }
+
+      // 宝箱開封（武器強化 / 薬草 / 大金）
+      for (const ch of chests) {
+        if (!ch.opened && rectsOverlap(player, ch)) {
+          ch.opened = true;
+          const roll = Math.random();
+          if (roll < 0.4) {
+            rpgStats.atk += 3;
+            addPopText('武器強化！ ATK +3', ch.x, ch.y - 16, '#38bdf8');
+          } else if (roll < 0.75) {
+            rpgStats.hp = rpgStats.maxHp;
+            rpgStats.mp = rpgStats.maxMp;
+            addPopText('せかいじゅのしずく！全回復', ch.x - 20, ch.y - 16, '#4ade80');
+          } else {
+            rpgStats.gold += 50;
+            addPopText('おたから発見！ +50 GOLD', ch.x - 10, ch.y - 16, '#facc15');
+          }
+          updateHud();
+          spawnParticles(ch.x + 16, ch.y + 10, '#fde047', 16);
+        }
+      }
+
+      // バネ判定
+      for (const sp of springs) {
+        if (sp.compressed > 0) sp.compressed--;
+        if (rectsOverlap(player, sp) && player.vy >= 0) {
+          player.y = sp.y - player.h;
+          player.vy = sp.bounce;
+          player.onGround = false;
+          sp.compressed = 12;
+        }
+      }
+
+      // トゲ罠
+      for (const hz of hazards) {
+        if (rectsOverlap(player, hz)) damagePlayer(6 + stageNum * 2);
+      }
+
+      // 穴落下
+      if (player.y > canvas.height + 40) {
+        rpgStats.hp = 0;
+        updateHud();
+        gameStatus = 'gameover';
+      }
+
+      // 魔法弾更新
+      for (let i = magicShots.length - 1; i >= 0; i--) {
+        const m = magicShots[i];
+        m.x += m.vx;
+        m.life--;
+        let hit = false;
+
+        for (const p of solids) {
+          if (rectsOverlap(m, p)) { hit = true; break; }
+        }
+        if (!hit) {
+          for (const en of enemies) {
+            if (en.alive && rectsOverlap(m, en)) {
+              hit = true;
+              damageEnemy(en, m.dmg);
+              break;
+            }
+          }
+        }
+        if (hit || m.life <= 0) {
+          spawnParticles(m.x, m.y, '#fb923c', 6);
+          magicShots.splice(i, 1);
+        }
+      }
+
+      // コイン取得
+      for (const c of coins) {
+        if (!c.got && rectsOverlap(player, { x: c.x - 10, y: c.y - 12, w: 20, h: 24 })) {
+          c.got = true;
+          rpgStats.gold += 5;
+          updateHud();
+          addPopText('+5G', c.x, c.y, '#facc15');
+        }
+      }
+
+      // 敵更新
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        en.x += en.vx;
+        if (en.type === 'bat') {
+          en.phase += 0.06;
+          en.y = en.baseY + Math.sin(en.phase) * 45;
+        }
+        if (en.x <= en.minX || en.x + en.w >= en.maxX) en.vx *= -1;
+
+        if (rectsOverlap(player, en)) {
+          if (player.vy > 0 && player.y + player.h - player.vy <= en.y + 16) {
+            player.vy = -10.5;
+            damageEnemy(en, rpgStats.atk);
+          } else {
+            damagePlayer(5 + stageNum * 2);
+          }
+        }
+      }
+
+      // ゴール到達
+      if (player.x + player.w >= goal.x) {
+        gainExp(25 + stageNum * 10, goal.x, goal.y + 40);
+        gameStatus = 'clear';
+      }
+
+      // パーティクル更新
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.25;
+        pt.life--;
+        if (pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 0.85;
+        ft.life--;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+      }
+
+      cameraX = Math.max(0, Math.min(levelWidth - canvas.width, player.x - 280));
+    }
+
+    function damageEnemy(en, dmg) {
+      en.hp -= dmg;
+      addPopText(`${dmg} ダメージ!`, en.x, en.y - 8, '#fb923c');
+      spawnParticles(en.x + en.w / 2, en.y + en.h / 2, '#f97316', 8);
+      if (en.hp <= 0) {
+        en.alive = false;
+        rpgStats.gold += 10;
+        gainExp(en.exp, en.x, en.y - 22);
+      }
+    }
+
+    function draw() {
+      // バイオーム別グラデーション空
+      const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      sky.addColorStop(0, currentBiome.skyTop);
+      sky.addColorStop(1, currentBiome.skyBottom);
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 夜空の星 / 雪 / 火の粉の環境エフェクト
+      for (const bp of bgParticles) {
+        if (currentBiome.stars) {
+          ctx.fillStyle = frameCount % 30 < 15 ? '#ffffff' : '#fde047';
+          ctx.fillRect(bp.x, bp.y * 0.75, bp.r, bp.r);
+        } else if (currentBiome.snow) {
+          bp.y = (bp.y + bp.speed) % canvas.height;
+          bp.x = (bp.x - 0.4 + canvas.width) % canvas.width;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(bp.x, bp.y, bp.r, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (currentBiome.embers) {
+          bp.y = (bp.y - bp.speed + canvas.height) % canvas.height;
+          ctx.fillStyle = '#fb923c';
+          ctx.fillRect(bp.x, bp.y, bp.r, bp.r);
+        }
+      }
+
+      ctx.save();
+      ctx.translate(-Math.floor(cameraX), 0);
+
+      // 遠景の雲＆山
+      ctx.fillStyle = currentBiome.cloudColor;
+      for (let cx = 140; cx < levelWidth; cx += 480) {
+        const cy = (cx / 480) % 2 === 0 ? 85 : 135;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+        ctx.arc(cx + 26, cy - 8, 30, 0, Math.PI * 2);
+        ctx.arc(cx + 54, cy, 24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = currentBiome.hillColor;
+      for (let hx = 60; hx < levelWidth; hx += 620) {
+        ctx.beginPath();
+        ctx.arc(hx + 90, GROUND_Y, 95, Math.PI, 0);
+        ctx.fill();
+      }
+
+      // 地形
+      for (const p of platforms) {
+        if (p.type === 'ground') {
+          ctx.fillStyle = currentBiome.groundMain;
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.fillStyle = currentBiome.groundTop;
+          ctx.fillRect(p.x, p.y, p.w, 12);
+        } else if (p.type === 'pipe') {
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(p.x + 4, p.y + 16, p.w - 8, p.h - 16);
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(p.x, p.y, p.w, 16);
+          ctx.strokeStyle = '#14532d';
+          ctx.strokeRect(p.x, p.y, p.w, 16);
+        } else if (p.type === 'qblock') {
+          ctx.fillStyle = p.hit ? '#94a3b8' : '#f59e0b';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.strokeStyle = '#78350f';
+          ctx.strokeRect(p.x, p.y, p.w, p.h);
+          if (!p.hit) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 22px sans-serif';
+            ctx.fillText('?', p.x + 11, p.y + 26);
+          }
+        } else {
+          ctx.fillStyle = p.type === 'step' ? '#64748b' : '#c2410c';
+          ctx.fillRect(p.x, p.y, p.w, p.h);
+          ctx.strokeStyle = '#1e293b';
+          ctx.strokeRect(p.x, p.y, p.w, p.h);
+        }
+      }
+
+      // リフト
+      for (const mp of movingPlatforms) {
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(mp.x, mp.y, mp.w, mp.h);
+      }
+
+      // 宝箱
+      for (const ch of chests) {
+        ctx.fillStyle = ch.opened ? '#78716c' : '#d97706';
+        ctx.fillRect(ch.x, ch.y, ch.w, ch.h);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ch.x, ch.y, ch.w, ch.h);
+      }
+
+      // バネ
+      for (const sp of springs) {
+        const off = sp.compressed > 0 ? 8 : 0;
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(sp.x, sp.y + off, sp.w, 8);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(sp.x + 6, sp.y + 8 + off, sp.w - 12, sp.h - 8 - off);
+      }
+
+      // トゲ
+      for (const hz of hazards) {
+        ctx.fillStyle = '#e2e8f0';
+        for (let i = 0; i < Math.floor(hz.w / 16); i++) {
+          const sx = hz.x + i * 16;
+          ctx.beginPath();
+          ctx.moveTo(sx, hz.y + hz.h);
+          ctx.lineTo(sx + 8, hz.y);
+          ctx.lineTo(sx + 16, hz.y + hz.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      // コイン
+      for (const c of coins) {
+        if (c.got) continue;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, 9, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 魔法弾
+      for (const m of magicShots) {
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.arc(m.x + 7, m.y + 7, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(m.x + 7, m.y + 7, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // モンスター描画＋頭上HPバー
+      for (const en of enemies) {
+        if (!en.alive) continue;
+        if (en.type === 'slime') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(en.x + 16, en.y + 20, 15, Math.PI, 0);
+          ctx.fillRect(en.x + 1, en.y + 20, 30, 10);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(en.x + 8, en.y + 14, 5, 5);
+          ctx.fillRect(en.x + 19, en.y + 14, 5, 5);
+        } else if (en.type === 'skeleton') {
+          ctx.fillStyle = '#f1f5f9';
+          ctx.fillRect(en.x + 6, en.y + 4, 18, 34);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(en.x, en.y + 16, 6, 18); // 盾
+        } else if (en.type === 'bat') {
+          ctx.fillStyle = '#7e22ce';
+          ctx.beginPath();
+          ctx.arc(en.x + 16, en.y + 14, 13, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (en.type === 'dragon') {
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(en.x + 6, en.y + 10, 44, 54);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(en.x + 14, en.y, 28, 16);
+        }
+
+        // 敵HPバー
+        const barW = en.w;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(en.x, en.y - 10, barW, 5);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(en.x, en.y - 10, barW * (en.hp / en.maxHp), 5);
+      }
+
+      // ゴールフラッグ＆城
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(goal.x, goal.y, 6, goal.h);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(goal.x + 6, goal.y + 6);
+      ctx.lineTo(goal.x + 56, goal.y + 24);
+      ctx.lineTo(goal.x + 6, goal.y + 42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(goal.x + 100, GROUND_Y - 120, 110, 120);
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(goal.x + 138, GROUND_Y - 52, 34, 52);
+
+      // 勇者プレイヤー描画（マント＆剣付き）
+      const blink = player.invincibleTimer > 0 && frameCount % 4 < 2;
+      if (!blink) {
+        // マント
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(player.facing === 1 ? player.x : player.x + 18, player.y + 14, 10, 20);
+        // 鎧
+        ctx.fillStyle = '#2563eb';
+        ctx.fillRect(player.x + 5, player.y + 14, 18, 20);
+        // 顔
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(player.x + 6, player.y + 4, 16, 12);
+        // サークレット
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(player.x + 5, player.y + 2, 18, 4);
+        // 剣
+        ctx.fillStyle = '#e2e8f0';
+        const swordX = player.facing === 1 ? player.x + player.w : player.x - 10;
+        ctx.fillRect(swordX, player.y + 18, 10, 4);
+      }
+
+      // パーティクル＆ポップアップ文字
+      for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 5, 5);
+      }
+      ctx.font = 'bold 15px sans-serif';
+      for (const ft of floatingTexts) {
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+
+      ctx.restore();
+
+      // クリア / ゲームオーバー画面
+      if (gameStatus !== 'playing') {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = gameStatus === 'clear' ? '#4ade80' : '#f87171';
+        ctx.font = 'bold 42px sans-serif';
+        ctx.fillText(gameStatus === 'clear' ? `AREA ${stageNum} CLEAR!!` : 'GAME OVER', canvas.width / 2, 220);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 20px sans-serif';
+        ctx.fillText(`Lv.${rpgStats.lv}   ATK: ${rpgStats.atk}   GOLD: ${rpgStats.gold}G`, canvas.width / 2, 268);
+
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(
+          gameStatus === 'clear'
+            ? '↑キー または Spaceキー で次のランダムステージへ！'
+            : '↑キー または Spaceキー で最初からやり直す',
+          canvas.width / 2,
+          322
+        );
+        ctx.textAlign = 'left';
+      }
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    generateRandomStage(true);
+    loop();
+  </script>
+</body>
+</html>

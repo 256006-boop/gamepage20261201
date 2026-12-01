@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>バスターズ洞窟 100F - 不思議の洞窟アクションRPG</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: #05070c;
+      color: #f8fafc;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Noto Sans JP", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 8px;
+    }
+
+    /* バスターズ風ポップ＆重厚フレーム */
+    .busters-shell {
+      width: 100%;
+      max-width: 1120px;
+      background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+      border: 4px solid #facc15;
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92), 0 0 28px rgba(250, 204, 21, 0.18);
+    }
+
+    /* 妖怪ウォッチバスターズ風 トップHUD */
+    .busters-hud {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-bottom: 10px;
+    }
+
+    .rank-badge {
+      background: linear-gradient(135deg, #facc15 0%, #ea580c 100%);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 1rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2px solid #fef08a;
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6);
+      white-space: nowrap;
+    }
+
+    .hud-center {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .floor-pill {
+      background: #dc2626;
+      color: #ffffff;
+      padding: 4px 12px;
+      border-radius: 8px;
+      border: 2px solid #fca5a5;
+      font-size: 0.95rem;
+    }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 125px;
+    }
+
+    .gauge-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+
+    .gauge-bar {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #475569;
+    }
+
+    .gauge-fill-hp { height: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.12s; }
+    .gauge-fill-st { height: 100%; background: linear-gradient(90deg, #f59e0b, #fde047); transition: width 0.08s; }
+    .gauge-fill-sp { height: 100%; background: linear-gradient(90deg, #ec4899, #38bdf8); transition: width 0.12s; }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .btn-pop {
+      background: #2563eb;
+      color: #ffffff;
+      border: 2px solid #93c5fd;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-pop:hover { background: #1d4ed8; }
+
+    /* メインレイアウト */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 1fr 290px;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .cave-viewport {
+      position: relative;
+      border: 3px solid #64748b;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #04060a;
+      aspect-ratio: 16 / 11;
+    }
+
+    #cave-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* バスターズ風 画面下部アクションパレット */
+    .busters-skill-bar {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .skill-card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #94a3b8;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 74px;
+    }
+
+    .skill-card.ready {
+      border-color: #facc15;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+    }
+
+    .skill-key {
+      background: #facc15;
+      color: #0f172a;
+      border-radius: 4px;
+      padding: 1px 6px;
+      font-size: 0.7rem;
+      margin-bottom: 2px;
+    }
+
+    /* モーダル（階段・行商人・リザルト） */
+    .overlay-panel {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.86);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: 20px;
+      z-index: 25;
+    }
+
+    .overlay-panel.active { display: flex; }
+
+    /* 右サイドパネル */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .side-card {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #475569;
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .card-hdr {
+      color: #fde047;
+      font-size: 0.82rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 3px;
+    }
+
+    .bag-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      max-height: 215px;
+      overflow-y: auto;
+    }
+
+    .bag-item {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bag-item:hover {
+      background: #334155;
+      border-color: #facc15;
+    }
+
+    .shop-box {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* 通知ログ */
+    .news-ticker {
+      background: rgba(15, 23, 42, 0.92);
+      border: 2px solid #334155;
+      border-radius: 10px;
+      padding: 8px 14px;
+      height: 76px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .guide-line {
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    @media (max-width: 880px) {
+      .main-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="busters-shell">
+    <!-- 妖怪ウォッチバスターズ風 HUD -->
+    <div class="busters-hud">
+      <div class="rank-badge" id="hud-rank">Eランク バスターズ</div>
+
+      <div class="hud-center">
+        <div class="floor-pill">B<span id="hud-floor">1</span>F / 100F</div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-label"><span>HP</span><span id="hud-hp-txt">50/50</span></div>
+          <div class="gauge-bar"><div class="gauge-fill-hp" id="hud-hp-bar" style="width:100%"></div></div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-label"><span>スタミナ(ダッシュ/パリィ)</span><span id="hud-st-txt">100</span></div>
+          <div class="gauge-bar"><div class="gauge-fill-st" id="hud-st-bar" style="width:100%"></div></div>
+        </div>
+
+        <div class="gauge-wrap">
+          <div class="gauge-label"><span>必殺技(SP)</span><span id="hud-sp-txt">0/100</span></div>
+          <div class="gauge-bar"><div class="gauge-fill-sp" id="hud-sp-bar" style="width:0%"></div></div>
+        </div>
+
+        <div>Lv.<span id="hud-lv" style="color:#fde047;">1</span></div>
+        <div>攻 <span id="hud-atk" style="color:#fb923c;">9</span> / 守 <span id="hud-def" style="color:#4ade80;">4</span></div>
+        <div>満腹 <span id="hud-hunger" style="color:#fde047;">100%</span></div>
+      </div>
+
+      <div class="hud-right">
+        <div>💰 <span id="hud-gold" style="color:#fde047;">50</span>G</div>
+        <button class="btn-pop" onclick="startNewRun()">最初から</button>
+      </div>
+    </div>
+
+    <div class="main-layout">
+      <div class="cave-viewport">
+        <canvas id="cave-canvas" width="750" height="515"></canvas>
+
+        <!-- バスターズ風 クイックアクションボタン -->
+        <div class="busters-skill-bar">
+          <button class="skill-card ready" onclick="triggerSlashRelease()">
+            <span class="skill-key">Z</span>
+            <span>3段/溜め斬り</span>
+          </button>
+          <button class="skill-card ready" onclick="doParry()">
+            <span class="skill-key">A</span>
+            <span>盾パリィ</span>
+          </button>
+          <button class="skill-card ready" onclick="doDash()">
+            <span class="skill-key">SHIFT</span>
+            <span>ダッシュ回避</span>
+          </button>
+          <button class="skill-card ready" onclick="castFireball()">
+            <span class="skill-key">X</span>
+            <span>火球(MP4)</span>
+          </button>
+          <button class="skill-card ready" onclick="castHeal()">
+            <span class="skill-key">C</span>
+            <span>回復(MP5)</span>
+          </button>
+          <button class="skill-card" id="sp-btn-card" onclick="unleashUltimate()">
+            <span class="skill-key">V</span>
+            <span>極・必殺技</span>
+          </button>
+        </div>
+
+        <!-- 階段確認 -->
+        <div class="overlay-panel" id="stairs-overlay">
+          <h2 style="color:#fde047; font-size:1.5rem;">🕳️ 洞窟の深い穴・階段を発見！</h2>
+          <p>次の階層（<strong>地下 <span id="next-floor-label">2</span>F</strong>）へ降りますか？</p>
+          <div style="display:flex; gap:14px;">
+            <button class="btn-pop" style="background:#dc2626; border-color:#fca5a5; padding:10px 24px;" onclick="goNextFloor()">▶ 進む</button>
+            <button class="btn-pop" style="background:#334155; padding:10px 24px;" onclick="closeStairsOverlay()">▶ まだ探索する</button>
+          </div>
+        </div>
+
+        <!-- 洞窟行商人 -->
+        <div class="overlay-panel" id="shop-overlay">
+          <h2 style="color:#fde047;">👳 洞窟の行商人（所持金: <span id="shop-gold-val">0</span>G）</h2>
+          <p style="font-size:0.88rem;">「深い階層ほど強敵が出るよ！ 装備と回復を整えておきな！」</p>
+          <div class="shop-box" id="shop-items-container"></div>
+          <button class="btn-pop" style="background:#475569; padding:8px 24px;" onclick="closeShopOverlay()">▶ 閉じる</button>
+        </div>
+
+        <!-- ゲームオーバー / 100F完全制覇 -->
+        <div class="overlay-panel" id="result-overlay">
+          <h1 id="result-heading" style="font-size:2rem; color:#f87171;">力尽きてしまった…</h1>
+          <p id="result-detail" style="font-size:1rem; line-height:1.65;"></p>
+          <button class="btn-pop" style="background:#16a34a; border-color:#86efac; padding:12px 28px; font-size:1rem;" onclick="startNewRun()">▶ もう一度 洞窟へ挑む</button>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="side-card">
+          <div class="card-hdr">装備・ステータス</div>
+          <div style="font-size:0.8rem; line-height:1.6;">
+            <div>🗡️ 武器: <span id="eq-w-name" style="color:#38bdf8;">ひのきのぼう (+2)</span></div>
+            <div>🛡️ 盾 : <span id="eq-s-name" style="color:#4ade80;">かわのたて (+1)</span></div>
+            <div>✨ MP  : <span id="side-mp" style="color:#a855f7;">15 / 15</span> / EXP: <span id="side-exp" style="color:#fde047;">0 / 18</span></div>
+            <div>🔥 連続ヒット: <span id="side-combo" style="color:#f472b6;">0 HIT</span></div>
+          </div>
+        </div>
+
+        <div class="side-card" style="flex:1;">
+          <div class="card-hdr">どうぐ袋 (<span id="bag-cnt">0</span>/12) ※クリックで使用/装備</div>
+          <div class="bag-list" id="bag-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="news-ticker" id="news-ticker"></div>
+
+    <div class="guide-line">
+      <div><strong>WASD / 矢印</strong> 移動 / <strong>Z連打</strong> 3段コンボ斬り / <strong>Z長押し</strong> 溜め衝撃波 / <strong>A</strong> パリィ / <strong>Shift</strong> ダッシュ / <strong>X,C</strong> 魔法 / <strong>V</strong> 必殺技</div>
+      <div>※10Fごとに「大ボス妖怪・魔物」が出現！100F制覇を目指そう</div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('cave-canvas');
+    const ctx = canvas.getContext('2d');
+    const ticker = document.getElementById('news-ticker');
+
+    const MAP_W = 48;
+    const MAP_H = 36;
+    const TILE = 36;
+    const MAX_FLOOR = 100;
+
+    let grid = [];
+    let explored = [];
+    let rooms = [];
+    let stalactites = []; // 洞窟の岩柱・鍾乳石飾り
+    let floorNum = 1;
+    let gameState = 'playing'; // 'playing', 'modal', 'gameover', 'clear'
+    let hitStop = 0;
+    let shakeFrames = 0;
+
+    const keys = {};
+    let hero, monsters, groundItems, traps, merchant, projectiles, slashes, particles, popTexts;
+    let frameCount = 0;
+
+    // 12種類の敵モンスター定義（階層スケール＋ボス補正）
+    const ENEMY_ROSTER = [
+      { id: 'slime', name: '洞窟スライム', color: '#38bdf8', hp: 18, atk: 7, def: 1, exp: 8, gold: 10, speed: 1.5, minF: 1 },
+      { id: 'bat', name: 'コウモリ怪', color: '#a855f7', hp: 22, atk: 9, def: 2, exp: 11, gold: 14, speed: 2.4, minF: 1 },
+      { id: 'goblin', name: '岩ゴブリン', color: '#84cc16', hp: 32, atk: 12, def: 3, exp: 15, gold: 20, speed: 1.9, minF: 2 },
+      { id: 'skeleton', name: '骨の剣士', color: '#f1f5f9', hp: 46, atk: 16, def: 6, exp: 22, gold: 30, speed: 2.0, minF: 5 },
+      { id: 'golem', name: 'ロックゴーレム', color: '#78716c', hp: 72, atk: 22, def: 11, exp: 34, gold: 45, speed: 1.2, minF: 10 },
+      { id: 'wraith', name: 'やみしばり霊', color: '#6366f1', hp: 64, atk: 25, def: 8, exp: 38, gold: 50, speed: 2.5, minF: 15 },
+      { id: 'bomb', name: 'ばくだん岩', color: '#475569', hp: 85, atk: 32, def: 14, exp: 46, gold: 65, speed: 1.4, minF: 20 },
+      { id: 'killer', name: 'バスターズメカ', color: '#ef4444', hp: 110, atk: 38, def: 17, exp: 60, gold: 85, speed: 2.6, minF: 30 },
+      { id: 'dragon', name: 'ケイブドラゴン', color: '#16a34a', hp: 155, atk: 46, def: 21, exp: 85, gold: 120, speed: 2.0, minF: 45 },
+      { id: 'cyclops', name: 'ひとつめ巨兵', color: '#ea580c', hp: 210, atk: 56, def: 26, exp: 120, gold: 170, speed: 1.7, minF: 60 },
+      { id: 'demon', name: 'アビスデーモン', color: '#be185d', hp: 270, atk: 68, def: 32, exp: 170, gold: 240, speed: 2.4, minF: 75 },
+      { id: 'overlord', name: '百層洞窟の覇王', color: '#dc2626', hp: 360, atk: 82, def: 38, exp: 250, gold: 400, speed: 2.3, minF: 85 }
+    ];
+
+    const ITEM_CATALOG = [
+      { id: 'herb', name: 'やくそう', icon: '🌿', type: 'heal', val: 35, desc: 'HP+35', price: 25 },
+      { id: 'hi_herb', name: '特やくそう', icon: '🍀', type: 'heal', val: 90, desc: 'HP+90', price: 70 },
+      { id: 'bread', name: '大きなパン', icon: '🍞', type: 'food', val: 50, desc: '満腹+50%', price: 30 },
+      { id: 'mega_bread', name: '山盛り肉パン', icon: '🍖', type: 'food', val: 100, desc: '満腹100%', price: 65 },
+      { id: 'water', name: 'まほうのせいすい', icon: '🧪', type: 'mp', val: 25, desc: 'MP+25', price: 50 },
+      { id: 'bomb_scroll', name: '爆裂の巻物', icon: '📜', type: 'scroll', val: 80, desc: '周囲大爆発', price: 100 },
+      { id: 'w1', name: 'どうのつるぎ', icon: '🗡️', type: 'weapon', power: 6, color: '#d97706', price: 80 },
+      { id: 'w2', name: 'はがねのつるぎ', icon: '⚔️', type: 'weapon', power: 14, color: '#e2e8f0', price: 180 },
+      { id: 'w3', name: 'ほのおのつるぎ', icon: '🔥', type: 'weapon', power: 25, color: '#f97316', price: 340 },
+      { id: 'w4', name: 'バスターズブレード', icon: '⚡', type: 'weapon', power: 42, color: '#38bdf8', price: 650 },
+      { id: 'w5', name: '百層神剣エクス', icon: '👑', type: 'weapon', power: 65, color: '#fde047', price: 1100 },
+      { id: 's1', name: 'てつのたて', icon: '🛡️', type: 'shield', power: 6, color: '#94a3b8', price: 75 },
+      { id: 's2', name: 'まほうのたて', icon: '🔰', type: 'shield', power: 14, color: '#38bdf8', price: 175 },
+      { id: 's3', name: '聖なるバスター盾', icon: '💠', type: 'shield', power: 28, color: '#fde047', price: 520 }
+    ];
+
+    function pushLog(msg, color = '#f8fafc') {
+      const el = document.createElement('div');
+      el.style.color = color;
+      el.textContent = msg;
+      ticker.appendChild(el);
+      ticker.scrollTop = ticker.scrollHeight;
+    }
+
+    function addPop(txt, x, y, color = '#ffffff', size = 14) {
+      popTexts.push({ txt, x, y, color, size, life: 46 });
+    }
+
+    function spawnBurst(x, y, color, count = 10, spd = 1) {
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x, y,
+          vx: (Math.random() - 0.5) * 6.5 * spd,
+          vy: (Math.random() - 0.5) * 6.5 * spd,
+          color,
+          sz: 3 + Math.random() * 3,
+          life: 20 + Math.random() * 12
+        });
+      }
+    }
+
+    function getBustersRank(lv, floor) {
+      const score = lv * 3 + floor;
+      if (score >= 220) return 'Sランク 神バスターズ';
+      if (score >= 150) return 'Aランク 伝説バスターズ';
+      if (score >= 95) return 'Bランク エースバスターズ';
+      if (score >= 45) return 'Cランク ベテラン隊員';
+      if (score >= 18) return 'Dランク 一人前バスターズ';
+      return 'Eランク 新米バスターズ';
+    }
+
+    function startNewRun() {
+      floorNum = 1;
+      ticker.innerHTML = '';
+      document.getElementById('result-overlay').classList.remove('active');
+      document.getElementById('stairs-overlay').classList.remove('active');
+      document.getElementById('shop-overlay').classList.remove('active');
+
+      hero = {
+        x: 0, y: 0, r: 12,
+        fx: 0, fy: 1,
+        walk: 0,
+        lv: 1,
+        hp: 50, maxHp: 50,
+        mp: 15, maxMp: 15,
+        stamina: 100, maxStamina: 100,
+        sp: 0, maxSp: 100,
+        hunger: 100,
+        baseAtk: 7, baseDef: 3,
+        weapon: { name: 'ひのきのぼう', power: 2, color: '#b45309' },
+        shield: { name: 'かわのたて', power: 1, color: '#92400e' },
+        exp: 0, nextExp: 18,
+        gold: 50,
+        bag: [
+          { id: 'herb', name: 'やくそう', icon: '🌿', type: 'heal', val: 35, desc: 'HP+35' },
+          { id: 'bread', name: '大きなパン', icon: '🍞', type: 'food', val: 50, desc: '満腹+50%' }
+        ],
+        comboStep: 0,
+        comboReset: 0,
+        hitCombo: 0,
+        hitComboTimer: 0,
+        charging: false,
+        chargeFrames: 0,
+        swingAnim: 0,
+        atkCd: 0,
+        parryTimer: 0,
+        parryCd: 0,
+        dashTimer: 0,
+        dashCd: 0,
+        invuln: 0
+      };
+
+      pushLog('全100層の「バスターズ洞窟」へ突入！ 洞窟の奥を目指して突き進め！', '#fde047');
+      buildCaveFloor();
+    }
+
+    // 階層に応じた敵ステータス倍率（100Fまでどんどん強くなる）
+    function getFloorScale(f) {
+      return 1 + (f - 1) * 0.14 + Math.pow(f / 20, 1.45) * 0.45;
+    }
+
+    function buildCaveFloor() {
+      gameState = 'playing';
+      grid = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
+      explored = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(false));
+      rooms = [];
+      stalactites = [];
+      monsters = [];
+      groundItems = [];
+      traps = [];
+      merchant = null;
+      projectiles = [];
+      slashes = [];
+      particles = [];
+      popTexts = [];
+
+      const targetRooms = 7 + Math.floor(Math.random() * 3);
+      for (let attempt = 0; attempt < 75 && rooms.length < targetRooms; attempt++) {
+        const rw = 5 + Math.floor(Math.random() * 5);
+        const rh = 4 + Math.floor(Math.random() * 4);
+        const rx = 2 + Math.floor(Math.random() * (MAP_W - rw - 4));
+        const ry = 2 + Math.floor(Math.random() * (MAP_H - rh - 4));
+
+        const overlap = rooms.some(r =>
+          rx - 2 < r.x + r.w && rx + rw + 2 > r.x &&
+          ry - 2 < r.y + r.h && ry + rh + 2 > r.y
+        );
+        if (!overlap) {
+          rooms.push({ x: rx, y: ry, w: rw, h: rh, cx: Math.floor(rx + rw / 2), cy: Math.floor(ry + rh / 2) });
+          for (let y = ry; y < ry + rh; y++) {
+            for (let x = rx; x < rx + rw; x++) {
+              grid[y][x] = 1;
+            }
+          }
+          // 洞窟の岩柱（障害物）を部屋内に少し配置
+          if (rw >= 6 && rh >= 5 && Math.random() < 0.65) {
+            const px = rx + 1 + Math.floor(Math.random() * (rw - 2));
+            const py = ry + 1 + Math.floor(Math.random() * (rh - 2));
+            if (px !== Math.floor(rx + rw / 2) || py !== Math.floor(ry + rh / 2)) {
+              stalactites.push({ x: px * TILE + TILE / 2, y: py * TILE + TILE / 2, r: 12 });
+            }
+          }
+        }
+      }
+
+      // 通路接続
+      for (let i = 1; i < rooms.length; i++) {
+        const a = rooms[i - 1];
+        const b = rooms[i];
+        let x = a.cx, y = a.cy;
+        while (x !== b.cx) {
+          if (grid[y][x] === 0) grid[y][x] = 2;
+          x += x < b.cx ? 1 : -1;
+        }
+        while (y !== b.cy) {
+          if (grid[y][x] === 0) grid[y][x] = 2;
+          y += y < b.cy ? 1 : -1;
+        }
+      }
+
+      const startRoom = rooms[0];
+      hero.x = startRoom.cx * TILE + TILE / 2;
+      hero.y = startRoom.cy * TILE + TILE / 2;
+
+      const endRoom = rooms[rooms.length - 1];
+      const isBossFloor = floorNum % 10 === 0;
+      const scale = getFloorScale(floorNum);
+
+      if (isBossFloor) {
+        // 10Fごと（10F, 20F... 100F）に巨大ボス出現！倒すと次階層へ進める
+        const bossHp = Math.floor((240 + floorNum * 22) * (1 + floorNum * 0.04));
+        const bossAtk = Math.floor((24 + floorNum * 2.2));
+        const bossDef = Math.floor((10 + floorNum * 1.1));
+        monsters.push({
+          id: 'boss',
+          name: floorNum === 100 ? '【百層魔王】デビル・バスターズ' : `【B${floorNum}Fボス】洞窟の魔神`,
+          color: '#dc2626',
+          x: endRoom.cx * TILE + TILE / 2,
+          y: endRoom.cy * TILE + TILE / 2,
+          r: 24,
+          hp: bossHp,
+          maxHp: bossHp,
+          atk: bossAtk,
+          def: bossDef,
+          exp: Math.floor(150 * scale),
+          gold: Math.floor(250 * scale),
+          speed: 2.2,
+          isBoss: true,
+          hitTimer: 0,
+          stunTimer: 0
+        });
+        pushLog(`⚠️ B${floorNum}F ボス出現！ 撃破すると次の階層へ進めます！`, '#f87171');
+      } else {
+        grid[endRoom.cy][endRoom.cx] = 3; // 次の階層への階段
+      }
+
+      // 35%で洞窟行商人が出現
+      if (rooms.length >= 4 && Math.random() < 0.35) {
+        const sr = rooms[1];
+        const goods = [];
+        for (let k = 0; k < 4; k++) {
+          const picked = ITEM_CATALOG[Math.floor(Math.random() * ITEM_CATALOG.length)];
+          goods.push({ ...picked, price: Math.floor(picked.price * (1 + floorNum * 0.03)) });
+        }
+        merchant = { x: sr.cx * TILE + TILE / 2, y: sr.cy * TILE + TILE / 2, goods };
+      }
+
+      const pool = ENEMY_ROSTER.filter(e => floorNum >= e.minF);
+      const mhIndex = (!isBossFloor && rooms.length > 3 && Math.random() < 0.25) ? 2 : -1;
+
+      rooms.forEach((rm, idx) => {
+        if (idx === 0) return;
+        const isMH = idx === mhIndex;
+        const count = isMH ? 6 : (1 + Math.floor(Math.random() * 2) + Math.floor(floorNum / 35));
+
+        for (let i = 0; i < count; i++) {
+          const base = pool[Math.floor(Math.random() * pool.length)] || ENEMY_ROSTER[0];
+          const mx = (rm.x + 1 + Math.floor(Math.random() * (rm.w - 2))) * TILE + TILE / 2;
+          const my = (rm.y + 1 + Math.floor(Math.random() * (rm.h - 2))) * TILE + TILE / 2;
+          const hp = Math.floor(base.hp * scale);
+          const atk = Math.floor(base.atk * scale);
+          const def = Math.floor(base.def * (1 + floorNum * 0.06));
+          monsters.push({
+            ...base,
+            x: mx, y: my, r: 14,
+            hp, maxHp: hp, atk, def,
+            exp: Math.floor(base.exp * scale),
+            gold: Math.floor(base.gold * scale),
+            hitTimer: 0,
+            stunTimer: 0
+          });
+        }
+
+        // アイテム配置
+        const itemN = isMH ? 4 : (Math.random() < 0.72 ? 1 : 0);
+        for (let i = 0; i < itemN; i++) {
+          const ix = (rm.x + Math.floor(Math.random() * rm.w)) * TILE + TILE / 2;
+          const iy = (rm.y + Math.floor(Math.random() * rm.h)) * TILE + TILE / 2;
+          if (Math.random() < 0.35) {
+            groundItems.push({ x: ix, y: iy, isGold: true, amount: Math.floor((20 + floorNum * 15) * (1 + floorNum * 0.03)) });
+          } else {
+            const avail = ITEM_CATALOG.filter(it => {
+              if (it.id === 'w5') return floorNum >= 50;
+              if (it.id === 'w4' || it.id === 's3') return floorNum >= 25;
+              if (it.id === 'w3' || it.id === 's2') return floorNum >= 10;
+              return true;
+            });
+            const picked = avail[Math.floor(Math.random() * avail.length)];
+            groundItems.push({ x: ix, y: iy, item: { ...picked } });
+          }
+        }
+
+        // ワナ
+        if (Math.random() < 0.5 && idx !== rooms.length - 1) {
+          const tx = (rm.x + 1 + Math.floor(Math.random() * (rm.w - 2))) * TILE + TILE / 2;
+          const ty = (rm.y + 1 + Math.floor(Math.random() * (rm.h - 2))) * TILE + TILE / 2;
+          const types = ['mine', 'poison', 'warp'];
+          traps.push({ x: tx, y: ty, type: types[Math.floor(Math.random() * types.length)], found: false });
+        }
+      });
+
+      revealCave();
+      syncHud();
+    }
+
+    function syncHud() {
+      const atk = hero.baseAtk + hero.weapon.power;
+      const def = hero.baseDef + hero.shield.power;
+
+      document.getElementById('hud-rank').textContent = getBustersRank(hero.lv, floorNum);
+      document.getElementById('hud-floor').textContent = floorNum;
+      document.getElementById('hud-hp-txt').textContent = `${hero.hp}/${hero.maxHp}`;
+      document.getElementById('hud-hp-bar').style.width = `${Math.max(0, (hero.hp / hero.maxHp) * 100)}%`;
+      document.getElementById('hud-st-txt').textContent = `${Math.floor(hero.stamina)}`;
+      document.getElementById('hud-st-bar').style.width = `${Math.max(0, (hero.stamina / hero.maxStamina) * 100)}%`;
+      document.getElementById('hud-sp-txt').textContent = `${Math.floor(hero.sp)}/${hero.maxSp}`;
+      document.getElementById('hud-sp-bar').style.width = `${Math.min(100, (hero.sp / hero.maxSp) * 100)}%`;
+
+      document.getElementById('hud-lv').textContent = hero.lv;
+      document.getElementById('hud-atk').textContent = atk;
+      document.getElementById('hud-def').textContent = def;
+      document.getElementById('hud-hunger').textContent = `${Math.ceil(hero.hunger)}%`;
+      document.getElementById('hud-gold').textContent = hero.gold;
+
+      document.getElementById('eq-w-name').textContent = `${hero.weapon.name} (+${hero.weapon.power})`;
+      document.getElementById('eq-s-name').textContent = `${hero.shield.name} (+${hero.shield.power})`;
+      document.getElementById('side-mp').textContent = `${hero.mp} / ${hero.maxMp}`;
+      document.getElementById('side-exp').textContent = `${hero.exp} / ${hero.nextExp}`;
+      document.getElementById('side-combo').textContent = `${hero.hitCombo} HIT`;
+      document.getElementById('bag-cnt').textContent = hero.bag.length;
+
+      const spCard = document.getElementById('sp-btn-card');
+      if (hero.sp >= hero.maxSp) spCard.classList.add('ready');
+      else spCard.classList.remove('ready');
+
+      document.getElementById('bag-list').innerHTML = hero.bag.map((it, idx) => `
+        <button class="bag-item" onclick="useBagItem(${idx})">
+          <span>${it.icon} ${it.name}</span>
+          <span style="color:#fde047; font-size:0.72rem;">${it.power ? '+' + it.power : (it.desc || '')}</span>
+        </button>
+      `).join('');
+    }
+
+    // 入力
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+      const k = e.key.toLowerCase();
+      if (keys[k]) return;
+      keys[k] = true;
+      keys[e.key] = true;
+
+      if (gameState !== 'playing') return;
+      if (k === 'z' || e.key === ' ') {
+        hero.charging = true;
+        hero.chargeFrames = 0;
+      }
+      if (k === 'a') doParry();
+      if (e.key === 'Shift') doDash();
+      if (k === 'x') castFireball();
+      if (k === 'c') castHeal();
+      if (k === 'v') unleashUltimate();
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      keys[k] = false;
+      keys[e.key] = false;
+      if (gameState === 'playing' && (k === 'z' || e.key === ' ') && hero.charging) {
+        triggerSlashRelease();
+      }
+    });
+
+    function triggerSlashRelease() {
+      const charged = hero.chargeFrames >= 26;
+      hero.charging = false;
+      hero.chargeFrames = 0;
+      if (hero.atkCd > 0) return;
+
+      if (charged) {
+        hero.atkCd = 20;
+        hero.swingAnim = 14;
+        shakeFrames = 6;
+        const dmg = Math.floor((hero.baseAtk + hero.weapon.power) * 2.0);
+        projectiles.push({
+          x: hero.x + hero.fx * 18,
+          y: hero.y + hero.fy * 18,
+          vx: hero.fx * 9.5,
+          vy: hero.fy * 9.5,
+          dmg,
+          wave: true,
+          color: hero.weapon.color || '#38bdf8',
+          life: 36
+        });
+        slashes.push({ x: hero.x + hero.fx * 24, y: hero.y + hero.fy * 24, r: 48, life: 12, color: '#fde047' });
+        addPop('溜め衝撃波！', hero.x, hero.y - 22, '#fde047', 15);
+        return;
+      }
+
+      hero.comboStep = (hero.comboStep % 3) + 1;
+      hero.comboReset = 42;
+      hero.atkCd = hero.comboStep === 3 ? 19 : 11;
+      hero.swingAnim = 10;
+      moveWithCollision(hero, hero.fx * 8, hero.fy * 8);
+
+      const reach = hero.comboStep === 3 ? 54 : 40;
+      const sx = hero.x + hero.fx * 24;
+      const sy = hero.y + hero.fy * 24;
+      const colors = ['#38bdf8', '#4ade80', '#facc15'];
+      slashes.push({ x: sx, y: sy, r: reach, life: 10, color: colors[hero.comboStep - 1] });
+
+      const baseAtk = hero.baseAtk + hero.weapon.power;
+      const stepMul = hero.comboStep === 3 ? 1.6 : (hero.comboStep === 2 ? 1.25 : 1.0);
+      const comboMul = 1 + Math.min(0.6, hero.hitCombo * 0.03);
+      let anyHit = false;
+
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        if (Math.hypot(m.x - sx, m.y - sy) <= reach + m.r) {
+          anyHit = true;
+          const crit = hero.comboStep === 3 && Math.random() < 0.35;
+          let dmg = Math.max(1, Math.floor(baseAtk * stepMul * comboMul - Math.floor(m.def / 2) + Math.random() * 4));
+          if (crit) {
+            dmg = Math.floor(dmg * 1.6);
+            addPop('かいしんのいちげき!!', m.x, m.y - 28, '#fde047', 15);
+            shakeFrames = 7;
+          }
+          hurtMonster(m, i, dmg);
+          const ang = Math.atan2(m.y - hero.y, m.x - hero.x);
+          moveWithCollision(m, Math.cos(ang) * (hero.comboStep === 3 ? 22 : 11), Math.sin(ang) * (hero.comboStep === 3 ? 22 : 11));
+        }
+      }
+
+      if (anyHit) {
+        hitStop = hero.comboStep === 3 ? 4 : 2;
+      } else {
+        for (const tr of traps) {
+          if (!tr.found && Math.hypot(tr.x - sx, tr.y - sy) <= 32) {
+            tr.found = true;
+            pushLog('洞窟の床を調べて 隠しワナを見破った！', '#fde047');
+          }
+        }
+      }
+    }
+
+    function doParry() {
+      if (gameState !== 'playing' || hero.parryCd > 0 || hero.stamina < 15) return;
+      hero.stamina -= 15;
+      hero.parryTimer = 16;
+      hero.parryCd = 42;
+      slashes.push({ x: hero.x, y: hero.y, r: 28, life: 14, color: '#4ade80' });
+      syncHud();
+    }
+
+    function doDash() {
+      if (gameState !== 'playing' || hero.dashCd > 0 || hero.stamina < 18) return;
+      hero.stamina -= 18;
+      hero.dashTimer = 10;
+      hero.dashCd = 36;
+      hero.invuln = 15;
+      spawnBurst(hero.x, hero.y, '#38bdf8', 10);
+      syncHud();
+    }
+
+    function castFireball() {
+      if (gameState !== 'playing') return;
+      if (hero.mp < 4) { pushLog('MPが足りない！', '#94a3b8'); return; }
+      hero.mp -= 4;
+      syncHud();
+      projectiles.push({
+        x: hero.x + hero.fx * 16, y: hero.y + hero.fy * 16,
+        vx: hero.fx * 8.5, vy: hero.fy * 8.5,
+        dmg: 22 + hero.lv * 6 + Math.floor(floorNum * 1.5),
+        wave: false, color: '#f97316', life: 48
+      });
+    }
+
+    function castHeal() {
+      if (gameState !== 'playing') return;
+      if (hero.mp < 5) { pushLog('MPが足りない！', '#94a3b8'); return; }
+      hero.mp -= 5;
+      const heal = 32 + hero.lv * 7;
+      hero.hp = Math.min(hero.maxHp, hero.hp + heal);
+      syncHud();
+      addPop(`+${heal}`, hero.x, hero.y - 18, '#4ade80', 16);
+      spawnBurst(hero.x, hero.y, '#4ade80', 14);
+    }
+
+    // バスターズ必殺技（SP100で発動・画面全体雷撃＆大ダメージ）
+    function unleashUltimate() {
+      if (gameState !== 'playing') return;
+      if (hero.sp < hero.maxSp) {
+        pushLog(`必殺技ゲージが足りない！（現在 ${Math.floor(hero.sp)}/100）`, '#f472b6');
+        return;
+      }
+      hero.sp = 0;
+      hero.invuln = 24;
+      shakeFrames = 12;
+      hitStop = 6;
+      syncHud();
+
+      const ultDmg = Math.floor((hero.baseAtk + hero.weapon.power) * 3.2 + floorNum * 5);
+      slashes.push({ x: hero.x, y: hero.y, r: 190, life: 20, color: '#f472b6' });
+      pushLog('⚡ バスターズ極・必殺技「雷神一閃」発動！！', '#f472b6');
+
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        if (Math.hypot(m.x - hero.x, m.y - hero.y) <= 230) {
+          hurtMonster(m, i, ultDmg);
+        }
+      }
+    }
+
+    function hurtMonster(m, idx, dmg) {
+      m.hp -= dmg;
+      m.hitTimer = 8;
+      hero.hitCombo++;
+      hero.hitComboTimer = 150;
+      hero.sp = Math.min(hero.maxSp, hero.sp + 14);
+      addPop(`${dmg}`, m.x, m.y - 16, '#fb923c', 15);
+      spawnBurst(m.x, m.y, m.color, 10);
+
+      if (m.hp <= 0) {
+        monsters.splice(idx, 1);
+        hero.gold += m.gold;
+        hero.exp += m.exp;
+        pushLog(`${m.name}を撃破！ (+${m.exp}EXP / +${m.gold}G)`, '#cbd5e1');
+
+        while (hero.exp >= hero.nextExp) {
+          hero.exp -= hero.nextExp;
+          hero.lv++;
+          hero.nextExp = Math.floor(hero.nextExp * 1.42);
+          hero.maxHp += 10;
+          hero.hp = hero.maxHp;
+          hero.maxMp += 5;
+          hero.mp = hero.maxMp;
+          hero.baseAtk += 3;
+          hero.baseDef += 2;
+          addPop('LEVEL UP!', hero.x, hero.y - 26, '#4ade80', 17);
+          pushLog(`レベル ${hero.lv} にアップ！ ランク＆能力が上昇！`, '#4ade80');
+        }
+
+        if (m.isBoss) {
+          if (floorNum >= MAX_FLOOR) {
+            gameState = 'clear';
+            document.getElementById('result-heading').textContent = '🏆 地下100F 完全制覇達成！！ 🏆';
+            document.getElementById('result-heading').style.color = '#fde047';
+            document.getElementById('result-detail').innerHTML =
+              `百層洞窟の覇王を打ち倒した！<br>到達Lv: ${hero.lv} / ${getBustersRank(hero.lv, floorNum)} / 所持金: ${hero.gold}G`;
+            document.getElementById('result-overlay').classList.add('active');
+          } else {
+            // ボス撃破後に階段が出現
+            const mtx = Math.floor(m.x / TILE);
+            const mty = Math.floor(m.y / TILE);
+            if (grid[mty] && grid[mty][mtx] !== undefined) grid[mty][mtx] = 3;
+            pushLog(`ボス撃破！ 次の階層（B${floorNum + 1}F）への階段が出現した！`, '#38bdf8');
+          }
+        }
+      }
+      syncHud();
+    }
+
+    function useBagItem(idx) {
+      if (gameState !== 'playing') return;
+      const it = hero.bag[idx];
+      if (!it) return;
+
+      if (it.type === 'heal') {
+        hero.hp = Math.min(hero.maxHp, hero.hp + it.val);
+        hero.bag.splice(idx, 1);
+        pushLog(`${it.name}を使用！ HPが ${it.val} 回復！`, '#4ade80');
+      } else if (it.type === 'food') {
+        hero.hunger = Math.min(100, hero.hunger + it.val);
+        hero.bag.splice(idx, 1);
+        pushLog(`${it.name}を食べた！ 満腹度が ${it.val}% 回復！`, '#fb923c');
+      } else if (it.type === 'mp') {
+        hero.mp = Math.min(hero.maxMp, hero.mp + it.val);
+        hero.bag.splice(idx, 1);
+        pushLog(`${it.name}を飲んだ！ MPが ${it.val} 回復！`, '#38bdf8');
+      } else if (it.type === 'scroll') {
+        hero.bag.splice(idx, 1);
+        shakeFrames = 10;
+        slashes.push({ x: hero.x, y: hero.y, r: 210, life: 18, color: '#f97316' });
+        for (let i = monsters.length - 1; i >= 0; i--) {
+          if (Math.hypot(monsters[i].x - hero.x, monsters[i].y - hero.y) <= 220) {
+            hurtMonster(monsters[i], i, it.val + floorNum * 2);
+          }
+        }
+        pushLog(`${it.name}を発動！ 周囲に大爆発！`, '#fde047');
+      } else if (it.type === 'weapon') {
+        const old = hero.weapon;
+        hero.weapon = { name: it.name, power: it.power, color: it.color || '#38bdf8' };
+        hero.bag[idx] = { id: 'old_w', name: old.name, icon: '🗡️', type: 'weapon', power: old.power, color: old.color };
+        pushLog(`${it.name} (+${it.power}) を装備！`, '#38bdf8');
+      } else if (it.type === 'shield') {
+        const old = hero.shield;
+        hero.shield = { name: it.name, power: it.power, color: it.color || '#4ade80' };
+        hero.bag[idx] = { id: 'old_s', name: old.name, icon: '🛡️', type: 'shield', power: old.power, color: old.color };
+        pushLog(`${it.name} (+${it.power}) を装備！`, '#4ade80');
+      }
+      syncHud();
+    }
+
+    function openShopOverlay() {
+      gameState = 'modal';
+      document.getElementById('shop-gold-val').textContent = hero.gold;
+      document.getElementById('shop-items-container').innerHTML = merchant.goods.map((g, i) => `
+        <button class="bag-item" style="padding:8px 14px;" onclick="buyFromMerchant(${i})">
+          <span>${g.icon} ${g.name} (${g.power ? '+' + g.power : g.desc})</span>
+          <span style="color:#fde047;">${g.price}G</span>
+        </button>
+      `).join('');
+      document.getElementById('shop-overlay').classList.add('active');
+    }
+
+    function buyFromMerchant(i) {
+      const g = merchant.goods[i];
+      if (!g) return;
+      if (hero.gold < g.price) { pushLog('ゴールドが足りません！', '#f87171'); return; }
+      if (hero.bag.length >= 12) { pushLog('どうぐ袋がいっぱいです！', '#f87171'); return; }
+      hero.gold -= g.price;
+      hero.bag.push({ ...g });
+      merchant.goods.splice(i, 1);
+      pushLog(`${g.name} を ${g.price}G で購入！`, '#fde047');
+      syncHud();
+      openShopOverlay();
+    }
+
+    function closeShopOverlay() {
+      document.getElementById('shop-overlay').classList.remove('active');
+      gameState = 'playing';
+      hero.y += 26;
+    }
+
+    function canPass(px, py, r) {
+      for (const st of stalactites) {
+        if (Math.hypot(px - st.x, py - st.y) < r + st.r - 2) return false;
+      }
+      const corners = [[px - r, py - r], [px + r, py - r], [px - r, py + r], [px + r, py + r]];
+      for (const [x, y] of corners) {
+        const tx = Math.floor(x / TILE);
+        const ty = Math.floor(y / TILE);
+        if (ty < 0 || ty >= MAP_H || tx < 0 || tx >= MAP_W || grid[ty][tx] === 0) return false;
+      }
+      return true;
+    }
+
+    function moveWithCollision(ent, dx, dy) {
+      if (canPass(ent.x + dx, ent.y, ent.r)) ent.x += dx;
+      if (canPass(ent.x, ent.y + dy, ent.r)) ent.y += dy;
+    }
+
+    function revealCave() {
+      const htx = Math.floor(hero.x / TILE);
+      const hty = Math.floor(hero.y / TILE);
+      const rm = rooms.find(r => htx >= r.x && htx < r.x + r.w && hty >= r.y && hty < r.y + r.h);
+      if (rm) {
+        for (let y = rm.y - 1; y <= rm.y + rm.h; y++) {
+          for (let x = rm.x - 1; x <= rm.x + rm.w; x++) {
+            if (y >= 0 && y < MAP_H && x >= 0 && x < MAP_W) explored[y][x] = true;
+          }
+        }
+      } else {
+        for (let y = hty - 2; y <= hty + 2; y++) {
+          for (let x = htx - 2; x <= htx + 2; x++) {
+            if (y >= 0 && y < MAP_H && x >= 0 && x < MAP_W) explored[y][x] = true;
+          }
+        }
+      }
+    }
+
+    function goNextFloor() {
+      document.getElementById('stairs-overlay').classList.remove('active');
+      floorNum++;
+      pushLog(`地下 ${floorNum} 階へ降りた！`, '#38bdf8');
+      buildCaveFloor();
+    }
+
+    function closeStairsOverlay() {
+      document.getElementById('stairs-overlay').classList.remove('active');
+      gameState = 'playing';
+      hero.y += 18;
+    }
+
+    function onDefeat(reason) {
+      gameState = 'gameover';
+      document.getElementById('result-heading').textContent = '力尽きてしまった…';
+      document.getElementById('result-heading').style.color = '#f87171';
+      document.getElementById('result-detail').innerHTML =
+        `${reason}<br>到達階層: 地下 ${floorNum}F / Lv.${hero.lv}（${getBustersRank(hero.lv, floorNum)}）`;
+      document.getElementById('result-overlay').classList.add('active');
+    }
+
+    function update() {
+      if (gameState !== 'playing') return;
+      if (hitStop > 0) { hitStop--; return; }
+
+      frameCount++;
+      if (shakeFrames > 0) shakeFrames--;
+      if (hero.atkCd > 0) hero.atkCd--;
+      if (hero.swingAnim > 0) hero.swingAnim--;
+      if (hero.parryTimer > 0) hero.parryTimer--;
+      if (hero.parryCd > 0) hero.parryCd--;
+      if (hero.dashCd > 0) hero.dashCd--;
+      if (hero.invuln > 0) hero.invuln--;
+
+      // スタミナ自然回復
+      hero.stamina = Math.min(hero.maxStamina, hero.stamina + 0.45);
+
+      if (hero.charging) {
+        hero.chargeFrames++;
+        if (hero.chargeFrames === 26) spawnBurst(hero.x, hero.y, '#fde047', 10, 0.8);
+      }
+
+      if (hero.comboReset > 0 && --hero.comboReset === 0) hero.comboStep = 0;
+      if (hero.hitComboTimer > 0 && --hero.hitComboTimer === 0) {
+        hero.hitCombo = 0;
+        syncHud();
+      }
+
+      // 満腹度
+      if (frameCount % 60 === 0) {
+        if (hero.hunger > 0) {
+          hero.hunger = Math.max(0, hero.hunger - 0.45);
+          if (hero.hp < hero.maxHp && frameCount % 180 === 0) hero.hp++;
+        } else {
+          hero.hp = Math.max(0, hero.hp - 1);
+          pushLog('空腹でHPが1減った！ パンを食べよう！', '#f87171');
+          if (hero.hp <= 0) { onDefeat('洞窟の奥で空腹に倒れた…'); return; }
+        }
+        syncHud();
+      }
+
+      // 移動
+      let mx = 0, my = 0;
+      if (keys['ArrowUp'] || keys['w']) my -= 1;
+      if (keys['ArrowDown'] || keys['s']) my += 1;
+      if (keys['ArrowLeft'] || keys['a_l']) mx -= 1;
+      if (keys['ArrowLeft']) mx -= 1;
+      if (keys['ArrowRight'] || keys['d']) mx += 1;
+
+      if (mx !== 0 || my !== 0) {
+        const len = Math.hypot(mx, my);
+        mx /= len; my /= len;
+        hero.fx = mx; hero.fy = my;
+        hero.walk += 0.25;
+        const spd = hero.dashTimer > 0 ? 7.2 : (hero.charging ? 2.1 : 3.4);
+        moveWithCollision(hero, mx * spd, my * spd);
+        revealCave();
+      }
+      if (hero.dashTimer > 0) hero.dashTimer--;
+
+      // 階段
+      const htx = Math.floor(hero.x / TILE);
+      const hty = Math.floor(hero.y / TILE);
+      if (grid[hty] && grid[hty][htx] === 3) {
+        gameState = 'modal';
+        document.getElementById('next-floor-label').textContent = floorNum + 1;
+        document.getElementById('stairs-overlay').classList.add('active');
+        return;
+      }
+
+      // 行商人
+      if (merchant && Math.hypot(merchant.x - hero.x, merchant.y - hero.y) <= 24) {
+        openShopOverlay();
+        return;
+      }
+
+      // アイテム拾得
+      for (let i = groundItems.length - 1; i >= 0; i--) {
+        const gi = groundItems[i];
+        if (Math.hypot(gi.x - hero.x, gi.y - hero.y) <= 24) {
+          if (gi.isGold) {
+            hero.gold += gi.amount;
+            pushLog(`${gi.amount}Gを獲得！`, '#fde047');
+            groundItems.splice(i, 1);
+            syncHud();
+          } else if (hero.bag.length < 12) {
+            hero.bag.push(gi.item);
+            pushLog(`${gi.item.name}を手に入れた！`, '#38bdf8');
+            groundItems.splice(i, 1);
+            syncHud();
+          }
+        }
+      }
+
+      // ワナ
+      for (let i = traps.length - 1; i >= 0; i--) {
+        const tr = traps[i];
+        if (Math.hypot(tr.x - hero.x, tr.y - hero.y) <= 16 && hero.invuln === 0) {
+          tr.found = true;
+          if (tr.type === 'mine') {
+            const dmg = Math.max(6, Math.floor(hero.hp * 0.3));
+            hero.hp = Math.max(1, hero.hp - dmg);
+            shakeFrames = 9;
+            pushLog(`💣 地雷ワナ！ ${dmg}のダメージ！`, '#f87171');
+            spawnBurst(hero.x, hero.y, '#ef4444', 18);
+          } else if (tr.type === 'poison') {
+            hero.hunger = Math.max(0, hero.hunger - 18);
+            pushLog('☠️ どくワナ！ 満腹度が18%減った！', '#a855f7');
+          } else {
+            const rr = rooms[Math.floor(Math.random() * rooms.length)];
+            hero.x = rr.cx * TILE + TILE / 2;
+            hero.y = rr.cy * TILE + TILE / 2;
+            revealCave();
+            pushLog('🌀 ワープワナ！ 別の洞窟部屋へ飛ばされた！', '#38bdf8');
+          }
+          traps.splice(i, 1);
+          syncHud();
+        }
+      }
+
+      // 弾丸
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx; p.y += p.vy; p.life--;
+        let del = !canPass(p.x, p.y, 4);
+        if (!del) {
+          for (let j = monsters.length - 1; j >= 0; j--) {
+            const m = monsters[j];
+            if (Math.hypot(m.x - p.x, m.y - p.y) <= m.r + (p.wave ? 16 : 9)) {
+              hurtMonster(m, j, p.dmg);
+              if (!p.wave) { del = true; break; }
+            }
+          }
+        }
+        if (del || p.life <= 0) {
+          spawnBurst(p.x, p.y, p.color, 8);
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // モンスターAI＆接触
+      for (let i = monsters.length - 1; i >= 0; i--) {
+        const m = monsters[i];
+        if (m.hitTimer > 0) m.hitTimer--;
+        if (m.stunTimer > 0) { m.stunTimer--; continue; }
+
+        const d = Math.hypot(hero.x - m.x, hero.y - m.y);
+        if (d < 245 && d > 20) {
+          const ang = Math.atan2(hero.y - m.y, hero.x - m.x);
+          moveWithCollision(m, Math.cos(ang) * m.speed, Math.sin(ang) * m.speed);
+        }
+
+        if (d <= hero.r + m.r + 3) {
+          if (hero.parryTimer > 0) {
+            hero.parryTimer = 0;
+            hitStop = 6;
+            shakeFrames = 8;
+            m.stunTimer = 95;
+            const ang = Math.atan2(m.y - hero.y, m.x - hero.x);
+            moveWithCollision(m, Math.cos(ang) * 34, Math.sin(ang) * 34);
+            addPop('PARRY!!', hero.x, hero.y - 26, '#4ade80', 16);
+            hurtMonster(m, i, Math.floor((hero.baseAtk + hero.weapon.power) * 1.4));
+            continue;
+          }
+
+          if (hero.invuln === 0) {
+            const def = hero.baseDef + hero.shield.power;
+            const dmg = Math.max(1, m.atk - Math.floor(def / 2) + Math.floor(Math.random() * 4));
+            hero.hp = Math.max(0, hero.hp - dmg);
+            hero.invuln = 44;
+            shakeFrames = 5;
+            syncHud();
+            addPop(`-${dmg}`, hero.x, hero.y - 16, '#f87171', 15);
+            pushLog(`${m.name}の攻撃！ ${dmg}ダメージ！`, '#f87171');
+            if (hero.hp <= 0) { onDefeat(`${m.name}に倒された…`); return; }
+          }
+        }
+      }
+
+      // エフェクト
+      for (let i = slashes.length - 1; i >= 0; i--) if (--slashes[i].life <= 0) slashes.splice(i, 1);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy;
+        if (--pt.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = popTexts.length - 1; i >= 0; i--) {
+        popTexts[i].y -= 0.75;
+        if (--popTexts[i].life <= 0) popTexts.splice(i, 1);
+      }
+    }
+
+    function drawBusterHero(x, y) {
+      const bob = Math.sin(hero.walk) * 2.2;
+      ctx.save();
+      ctx.translate(Math.floor(x), Math.floor(y + bob));
+
+      // 影
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.beginPath();
+      ctx.ellipse(0, 13 - bob, 11, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 赤バスターズマント
+      ctx.fillStyle = '#dc2626';
+      ctx.fillRect(-10, -3, 20, 15 + Math.sin(frameCount * 0.2) * 2);
+
+      // 鎧＆頭
+      ctx.fillStyle = '#1d4ed8';
+      ctx.fillRect(-8, -4, 16, 13);
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-8, -16, 16, 8);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(-7, -12, 14, 9);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-4, -9, 2, 3);
+      ctx.fillRect(2, -9, 2, 3);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-8, -13, 16, 2);
+
+      // 盾
+      ctx.fillStyle = hero.shield.color || '#94a3b8';
+      ctx.fillRect(-13, -3, 6, 11);
+
+      // 剣
+      ctx.save();
+      ctx.rotate(Math.atan2(hero.fy, hero.fx));
+      ctx.rotate(hero.swingAnim > 0 ? (10 - hero.swingAnim) * 0.25 - 0.8 : 0);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(8, -3, 4, 6);
+      ctx.fillStyle = hero.chargeFrames >= 26 ? '#fde047' : (hero.weapon.color || '#e2e8f0');
+      ctx.fillRect(12, -2, 16, 4);
+      ctx.restore();
+
+      if (hero.charging) {
+        ctx.strokeStyle = hero.chargeFrames >= 26 ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 16 + (hero.chargeFrames % 8), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      if (hero.parryTimer > 0) {
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawCaveMonster(m) {
+      const hop = Math.abs(Math.sin(frameCount * 0.12 + m.x)) * 2.5;
+      ctx.save();
+      ctx.translate(Math.floor(m.x), Math.floor(m.y - hop));
+
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.beginPath();
+      ctx.ellipse(0, m.r + hop, m.r * 0.9, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (m.hitTimer > 0) {
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = m.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 妖怪・モンスターの目＆角
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(-6, -4, 4, 4);
+        ctx.fillRect(2, -4, 4, 4);
+        if (m.isBoss) {
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(-16, -28, 6, 12);
+          ctx.fillRect(10, -28, 6, 12);
+        }
+      }
+
+      if (m.stunTimer > 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px sans-serif';
+        ctx.fillText('💫 STUN', 0, -m.r - 14);
+      }
+
+      // HPバー
+      const bw = m.r * 2.2;
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(-bw / 2, -m.r - 9, bw, 5);
+      ctx.fillStyle = m.isBoss ? '#f43f5e' : '#ef4444';
+      ctx.fillRect(-bw / 2, -m.r - 9, bw * (m.hp / m.maxHp), 5);
+
+      ctx.restore();
+    }
+
+    function draw() {
+      ctx.fillStyle = '#04060a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const sx = shakeFrames > 0 ? (Math.random() - 0.5) * 8 : 0;
+      const sy = shakeFrames > 0 ? (Math.random() - 0.5) * 8 : 0;
+      const camX = Math.floor(hero.x - canvas.width / 2 + sx);
+      const camY = Math.floor(hero.y - canvas.height / 2 + sy);
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      // 洞窟タイル描画（岩壁・洞窟床・鍾乳石の影・ワープ階段）
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          if (!explored[y][x]) continue;
+          const t = grid[y][x];
+          const px = x * TILE;
+          const py = y * TILE;
+
+          if (t === 0) {
+            // 洞窟の岩壁
+            ctx.fillStyle = '#1e1b24';
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.fillStyle = '#0f0d14';
+            ctx.fillRect(px + 3, py + 3, TILE - 6, TILE - 6);
+          } else if (t === 1) {
+            // 洞窟の床
+            ctx.fillStyle = '#292530';
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.strokeStyle = '#3f3a4a';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+          } else if (t === 2) {
+            // 洞窟の通路
+            ctx.fillStyle = '#1c1922';
+            ctx.fillRect(px, py, TILE, TILE);
+          } else if (t === 3) {
+            // 洞窟の階段（青く光る降下口）
+            ctx.fillStyle = '#292530';
+            ctx.fillRect(px, py, TILE, TILE);
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(px + 5, py + 5, TILE - 10, TILE - 10);
+            ctx.fillStyle = '#7dd3fc';
+            ctx.fillRect(px + 9, py + 10, TILE - 18, 4);
+            ctx.fillRect(px + 9, py + 18, TILE - 18, 4);
+          }
+        }
+      }
+
+      // 洞窟の岩柱（障害物）
+      for (const st of stalactites) {
+        const tx = Math.floor(st.x / TILE);
+        const ty = Math.floor(st.y / TILE);
+        if (!explored[ty] || !explored[ty][tx]) continue;
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath();
+        ctx.arc(st.x - 3, st.y - 3, st.r * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 発見済みワナ
+      for (const tr of traps) {
+        if (!tr.found) continue;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(tr.x - 10, tr.y - 10, 20, 20);
+      }
+
+      // 落ちているアイテム
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const gi of groundItems) {
+        const tx = Math.floor(gi.x / TILE);
+        const ty = Math.floor(gi.y / TILE);
+        if (!explored[ty] || !explored[ty][tx]) continue;
+        ctx.fillText(gi.isGold ? '💰' : gi.item.icon, gi.x, gi.y);
+      }
+
+      // 行商人
+      if (merchant) {
+        const mtx = Math.floor(merchant.x / TILE);
+        const mty = Math.floor(merchant.y / TILE);
+        if (explored[mty] && explored[mty][mtx]) {
+          ctx.fillStyle = '#16a34a';
+          ctx.fillRect(merchant.x - 10, merchant.y - 6, 20, 16);
+          ctx.fillStyle = '#fed7aa';
+          ctx.fillRect(merchant.x - 7, merchant.y - 14, 14, 9);
+          ctx.fillStyle = '#fde047';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.fillText('SHOP', merchant.x, merchant.y - 20);
+        }
+      }
+
+      // モンスター
+      for (const m of monsters) {
+        const tx = Math.floor(m.x / TILE);
+        const ty = Math.floor(m.y / TILE);
+        if (!explored[ty] || !explored[ty][tx]) continue;
+        drawCaveMonster(m);
+      }
+
+      // 勇者
+      if (!(hero.invuln > 0 && frameCount % 4 < 2)) {
+        drawBusterHero(hero.x, hero.y);
+      }
+
+      // 斬撃・弾・パーティクル・ポップアップ
+      for (const sl of slashes) {
+        ctx.strokeStyle = sl.color;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(sl.x, sl.y, sl.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (const pr of projectiles) {
+        ctx.fillStyle = pr.color;
+        ctx.beginPath();
+        ctx.arc(pr.x, pr.y, pr.wave ? 14 : 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const pt of particles) {
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, pt.sz, pt.sz);
+      }
+      for (const ft of popTexts) {
+        ctx.font = `bold ${ft.size}px sans-serif`;
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.txt, ft.x, ft.y);
+      }
+
+      // 洞窟の松明（勇者周辺を照らす暗闇ライト演出）
+      const lightGrad = ctx.createRadialGradient(hero.x, hero.y, 45, hero.x, hero.y, 330);
+      lightGrad.addColorStop(0, 'rgba(255, 210, 130, 0.06)');
+      lightGrad.addColorStop(0.65, 'rgba(4, 6, 12, 0.25)');
+      lightGrad.addColorStop(1, 'rgba(2, 3, 7, 0.72)');
+      ctx.fillStyle = lightGrad;
+      ctx.fillRect(camX, camY, canvas.width, canvas.height);
+
+      ctx.restore();
+
+      // 右上レーダーマップ
+      const sc = 3.1;
+      const mx = canvas.width - MAP_W * sc - 12;
+      const my = 12;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.fillRect(mx - 4, my - 4, MAP_W * sc + 8, MAP_H * sc + 8);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(mx - 4, my - 4, MAP_W * sc + 8, MAP_H * sc + 8);
+
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          if (!explored[y][x] || grid[y][x] === 0) continue;
+          ctx.fillStyle = grid[y][x] === 3 ? '#38bdf8' : '#64748b';
+          ctx.fillRect(mx + x * sc, my + y * sc, sc, sc);
+        }
+      }
+      ctx.fillStyle = '#ef4444';
+      for (const m of monsters) {
+        const mtx = Math.floor(m.x / TILE);
+        const mty = Math.floor(m.y / TILE);
+        if (explored[mty] && explored[mty][mtx]) {
+          ctx.fillRect(mx + mtx * sc, my + mty * sc, sc + 1, sc + 1);
+        }
+      }
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(mx + Math.floor(hero.x / TILE) * sc, my + Math.floor(hero.y / TILE) * sc, sc + 1.5, sc + 1.5);
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    startNewRun();
+    loop();
+  </script>
+</body>
+</html>

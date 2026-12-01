@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ドラゴンクエスト風 コマンドRPG</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      background: #090d16;
+      color: #ffffff;
+      font-family: "Courier New", "Noto Sans JP", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .rpg-cabinet {
+      width: 100%;
+      max-width: 820px;
+      background: #000000;
+      border: 4px solid #ffffff;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+    }
+
+    /* ドラクエ風ウィンドウ枠 */
+    .dq-window {
+      background: #000000;
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      padding: 12px 16px;
+      box-shadow: inset 0 0 0 2px #000000;
+    }
+
+    .top-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .status-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .status-list span {
+      color: #fde047;
+    }
+
+    .btn-back {
+      background: #dc2626;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .screen-area {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #000000;
+      margin-bottom: 12px;
+    }
+
+    #field-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+
+    /* バトル画面オーバーレイ */
+    .battle-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, #1e1b4b, #000000 80%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px;
+    }
+
+    .battle-screen.active {
+      display: flex;
+    }
+
+    .monster-box {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .monster-name {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fde047;
+    }
+
+    .monster-sprite {
+      font-size: 5rem;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.8));
+      transition: transform 0.1s;
+    }
+
+    .monster-sprite.shake {
+      transform: translateX(12px);
+    }
+
+    .battle-commands {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .cmd-btn {
+      background: #000000;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      padding: 10px 6px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .cmd-btn:hover:not(:disabled) {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    .cmd-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* ショップ / 宿屋メニュー */
+    .facility-modal {
+      position: absolute;
+      inset: 24px;
+      background: #000000;
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      padding: 16px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .facility-modal.active {
+      display: flex;
+    }
+
+    .shop-items {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    /* メッセージウィンドウ */
+    .message-window {
+      min-height: 86px;
+      font-size: 1rem;
+      line-height: 1.6;
+      letter-spacing: 0.04em;
+    }
+
+    .controls-guide {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.82rem;
+      color: #94a3b8;
+    }
+
+    .dpad {
+      display: none;
+      gap: 6px;
+    }
+
+    @media (max-width: 768px) {
+      .dpad { display: flex; }
+      .battle-commands { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="rpg-cabinet">
+    <!-- 上部ステータスウィンドウ -->
+    <div class="dq-window top-status-bar">
+      <div class="status-list">
+        <div>ゆうしゃ Lv.<span id="st-lv">1</span></div>
+        <div>HP: <span id="st-hp">25/25</span></div>
+        <div>MP: <span id="st-mp">10/10</span></div>
+        <div>こうげき: <span id="st-atk">8</span></div>
+        <div>まもり: <span id="st-def">4</span></div>
+        <div>G: <span id="st-gold">30</span></div>
+      </div>
+      <a class="btn-back" href="index.html">◀ アクションへ戻る</a>
+    </div>
+
+    <!-- メイン画面（フィールド＆バトル） -->
+    <div class="screen-area">
+      <canvas id="field-canvas" width="640" height="400"></canvas>
+
+      <!-- コマンドバトル画面 -->
+      <div class="battle-screen" id="battle-screen">
+        <div class="monster-box">
+          <div class="monster-name" id="enemy-name">スライム が あらわれた！</div>
+          <div class="monster-sprite" id="enemy-sprite">💧</div>
+          <div style="font-size:0.85rem; color:#cbd5e1;" id="enemy-hp-text">HP: 12 / 12</div>
+        </div>
+        <div class="battle-commands" id="battle-commands">
+          <button class="cmd-btn" onclick="battleAction('attack')">▶ たたかう</button>
+          <button class="cmd-btn" onclick="battleAction('mera')">▶ メラ (MP3)</button>
+          <button class="cmd-btn" onclick="battleAction('hoimi')">▶ ホイミ (MP3)</button>
+          <button class="cmd-btn" onclick="battleAction('run')">▶ にげる</button>
+        </div>
+      </div>
+
+      <!-- 街の施設（宿屋・武器屋）ウィンドウ -->
+      <div class="facility-modal" id="facility-modal">
+        <div>
+          <h3 id="facility-title" style="color:#fde047;">ぶき・ぼうぐや</h3>
+          <div class="shop-items" id="facility-options"></div>
+        </div>
+        <button class="cmd-btn" onclick="closeFacility()">▶ みせを でる</button>
+      </div>
+    </div>
+
+    <!-- 下部メッセージウィンドウ -->
+    <div class="dq-window message-window" id="msg-box">
+      矢印キー（↑ ↓ ← →）で フィールドを あるこう！<br>
+      お城（👑）で全回復、街（🏠）で装備強化、右下の魔王城（🏰）を目指そう！
+    </div>
+
+    <div class="controls-guide">
+      <div>操作: <strong>↑ ↓ ← →</strong> 移動 / <strong>1〜4キー</strong> バトルコマンド選択</div>
+      <div class="dpad">
+        <button class="cmd-btn" onclick="moveHero(0,-1)">↑</button>
+        <button class="cmd-btn" onclick="moveHero(0,1)">↓</button>
+        <button class="cmd-btn" onclick="moveHero(-1,0)">←</button>
+        <button class="cmd-btn" onclick="moveHero(1,0)">→</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('field-canvas');
+    const ctx = canvas.getContext('2d');
+    const msgBox = document.getElementById('msg-box');
+
+    // マップタイル定義 (20列 x 12行)
+    // 0:草原, 1:森(エンカウント率高), 2:海/山(通行不可), 3:お城(無料回復), 4:街(武器屋), 5:毒の沼(ダメージ), 6:橋, 7:魔王城(ラスボス)
+    const MAP = [
+      [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+      [2,3,0,0,1,1,0,0,2,2,2,0,1,1,1,0,0,0,0,2],
+      [2,0,0,0,0,1,0,0,2,2,0,0,1,5,5,1,0,0,0,2],
+      [2,0,4,0,0,0,0,0,6,6,0,0,0,5,5,0,0,1,0,2],
+      [2,0,0,0,1,1,0,0,2,2,0,0,0,0,0,0,1,1,0,2],
+      [2,1,1,0,0,0,0,0,2,2,2,2,0,0,1,1,1,0,0,2],
+      [2,1,0,0,0,5,5,0,0,0,0,2,0,0,0,0,0,0,0,2],
+      [2,0,0,0,5,5,5,0,0,4,0,2,2,6,2,2,0,5,5,2],
+      [2,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,5,5,5,2],
+      [2,0,1,1,0,0,1,1,0,0,0,1,1,0,0,5,5,7,5,2],
+      [2,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,5,5,0,2],
+      [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+    ];
+
+    const TILE_SIZE = 32;
+
+    const hero = {
+      x: 2,
+      y: 2,
+      lv: 1,
+      hp: 25,
+      maxHp: 25,
+      mp: 10,
+      maxMp: 10,
+      atk: 8,
+      def: 4,
+      exp: 0,
+      nextExp: 15,
+      gold: 30,
+      weapon: 'ひのきのぼう',
+      armor: 'ぬののふく'
+    };
+
+    const MONSTERS = [
+      { name: 'スライム', sprite: '💧', hp: 12, atk: 6, def: 1, exp: 6, gold: 8, tier: 1 },
+      { name: 'ドラキー', sprite: '🦇', hp: 18, atk: 9, def: 2, exp: 10, gold: 14, tier: 1 },
+      { name: 'がいこつけんし', sprite: '💀', hp: 32, atk: 15, def: 5, exp: 20, gold: 26, tier: 2 },
+      { name: 'ゴーレム', sprite: '🗿', hp: 50, atk: 22, def: 9, exp: 34, gold: 45, tier: 2 },
+      { name: 'キラーマシン', sprite: '🤖', hp: 68, atk: 28, def: 12, exp: 48, gold: 65, tier: 3 }
+    ];
+
+    const BOSS = {
+      name: 'まおう ゾーマギア',
+      sprite: '😈',
+      hp: 130,
+      maxHp: 130,
+      atk: 34,
+      def: 14,
+      exp: 200,
+      gold: 500,
+      isBoss: true
+    };
+
+    let mode = 'field'; // 'field', 'battle', 'facility', 'ending'
+    let currentEnemy = null;
+    let battleBusy = false;
+
+    function setMessage(html) {
+      msgBox.innerHTML = html;
+    }
+
+    function updateStatusUI() {
+      document.getElementById('st-lv').textContent = hero.lv;
+      document.getElementById('st-hp').textContent = `${hero.hp}/${hero.maxHp}`;
+      document.getElementById('st-mp').textContent = `${hero.mp}/${hero.maxMp}`;
+      document.getElementById('st-atk').textContent = hero.atk;
+      document.getElementById('st-def').textContent = hero.def;
+      document.getElementById('st-gold').textContent = hero.gold;
+    }
+
+    function drawField() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let r = 0; r < MAP.length; r++) {
+        for (let c = 0; c < MAP[r].length; c++) {
+          const tile = MAP[r][c];
+          const px = c * TILE_SIZE;
+          const py = r * TILE_SIZE;
+
+          if (tile === 0) {
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          } else if (tile === 1) {
+            ctx.fillStyle = '#15803d';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.fillStyle = '#14532d';
+            ctx.beginPath();
+            ctx.arc(px + 16, py + 16, 11, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (tile === 2) {
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          } else if (tile === 3) {
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.font = '22px sans-serif';
+            ctx.fillText('👑', px + 4, py + 25);
+          } else if (tile === 4) {
+            ctx.fillStyle = '#22c55e';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.font = '22px sans-serif';
+            ctx.fillText('🏠', px + 4, py + 25);
+          } else if (tile === 5) {
+            ctx.fillStyle = '#7e22ce';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          } else if (tile === 6) {
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          } else if (tile === 7) {
+            ctx.fillStyle = '#7e22ce';
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.font = '22px sans-serif';
+            ctx.fillText('🏰', px + 4, py + 25);
+          }
+
+          ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+          ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        }
+      }
+
+      // 勇者アイコン描画
+      const hx = hero.x * TILE_SIZE;
+      const hy = hero.y * TILE_SIZE;
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(hx + 6, hy + 4, 20, 8);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(hx + 8, hy + 10, 16, 10);
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(hx + 6, hy + 20, 20, 10);
+    }
+
+    function moveHero(dx, dy) {
+      if (mode !== 'field') return;
+      const nx = hero.x + dx;
+      const ny = hero.y + dy;
+      if (ny < 0 || ny >= MAP.length || nx < 0 || nx >= MAP[0].length) return;
+
+      const tile = MAP[ny][nx];
+      if (tile === 2) {
+        setMessage('そこは 海だ！ すすめない。');
+        return;
+      }
+
+      hero.x = nx;
+      hero.y = ny;
+      drawField();
+
+      // タイルイベント判定
+      if (tile === 3) {
+        hero.hp = hero.maxHp;
+        hero.mp = hero.maxMp;
+        updateStatusUI();
+        setMessage('王様「おお ゆうしゃよ！ 傷と魔力を すべて いやしてやろう！」<br>HPとMPが 全回復した！');
+        return;
+      }
+
+      if (tile === 4) {
+        openShop();
+        return;
+      }
+
+      if (tile === 7) {
+        startBattle(JSON.parse(JSON.stringify(BOSS)));
+        return;
+      }
+
+      if (tile === 5) {
+        hero.hp = Math.max(1, hero.hp - 2);
+        updateStatusUI();
+        setMessage('どくのぬまちだ！ ゆうしゃは 2の ダメージを うけた！');
+      }
+
+      // ランダムエンカウント
+      const encRate = tile === 1 ? 0.30 : (tile === 5 ? 0.25 : 0.14);
+      if (Math.random() < encRate) {
+        const tier = hero.x >= 11 ? (hero.y >= 6 ? 3 : 2) : 1;
+        const pool = MONSTERS.filter(m => m.tier <= tier);
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        startBattle({ ...picked, maxHp: picked.hp });
+      }
+    }
+
+    // 街の武器・防具屋
+    function openShop() {
+      mode = 'facility';
+      const modal = document.getElementById('facility-modal');
+      const opts = document.getElementById('facility-options');
+      const goods = [
+        { name: 'やどやに とまる (全回復)', cost: 10, type: 'inn' },
+        { name: 'どうのつるぎ (こうげき +5)', cost: 35, atk: 5, type: 'weapon' },
+        { name: 'はがねのつるぎ (こうげき +12)', cost: 90, atk: 12, type: 'weapon' },
+        { name: 'てつのよろい (まもり +7)', cost: 70, def: 7, type: 'armor' },
+        { name: 'ロトのつるぎ (こうげき +24)', cost: 220, atk: 24, type: 'weapon' }
+      ];
+
+      opts.innerHTML = goods.map((g, idx) => `
+        <button class="cmd-btn" style="text-align:left;" onclick='buyGood(${JSON.stringify(g)})'>
+          ${g.name} ―― ${g.cost}G
+        </button>
+      `).join('');
+
+      modal.classList.add('active');
+      setMessage('店主「いらっしゃい！ 旅の 装備は いかがかな？」');
+    }
+
+    function buyGood(item) {
+      if (hero.gold < item.cost) {
+        setMessage('店主「おかねが たりないようだね！」');
+        return;
+      }
+      hero.gold -= item.cost;
+      if (item.type === 'inn') {
+        hero.hp = hero.maxHp;
+        hero.mp = hero.maxMp;
+        setMessage('ぐっすり 眠って HPとMPが 全回復した！');
+      } else if (item.type === 'weapon') {
+        hero.atk += item.atk;
+        setMessage(`${item.name}を そうびした！ こうげきりょくが ${item.atk} あがった！`);
+      } else if (item.type === 'armor') {
+        hero.def += item.def;
+        setMessage(`${item.name}を そうびした！ しゅびりょくが ${item.def} あがった！`);
+      }
+      updateStatusUI();
+    }
+
+    function closeFacility() {
+      document.getElementById('facility-modal').classList.remove('active');
+      mode = 'field';
+      setMessage('街を でた。 冒険を つづけよう！');
+    }
+
+    // コマンドバトル処理
+    function startBattle(enemy) {
+      mode = 'battle';
+      currentEnemy = enemy;
+      battleBusy = false;
+      document.getElementById('enemy-name').textContent = `${enemy.name} が あらわれた！`;
+      document.getElementById('enemy-sprite').textContent = enemy.sprite;
+      document.getElementById('enemy-hp-text').textContent = `HP: ${enemy.hp} / ${enemy.maxHp}`;
+      document.getElementById('battle-screen').classList.add('active');
+      setMessage(`${enemy.name} が あらわれた！ コマンドを えらんでください。`);
+    }
+
+    function setCommandsDisabled(disabled) {
+      document.querySelectorAll('#battle-commands .cmd-btn').forEach(b => b.disabled = disabled);
+    }
+
+    function battleAction(type) {
+      if (mode !== 'battle' || battleBusy) return;
+      battleBusy = true;
+      setCommandsDisabled(true);
+
+      const spriteEl = document.getElementById('enemy-sprite');
+
+      if (type === 'attack') {
+        const dmg = Math.max(1, hero.atk - Math.floor(currentEnemy.def / 2) + Math.floor(Math.random() * 4));
+        currentEnemy.hp = Math.max(0, currentEnemy.hp - dmg);
+        spriteEl.classList.add('shake');
+        setTimeout(() => spriteEl.classList.remove('shake'), 180);
+        setMessage(`ゆうしゃの こうげき！<br>${currentEnemy.name} に ${dmg} の ダメージ！`);
+      } else if (type === 'mera') {
+        if (hero.mp < 3) {
+          setMessage('MPが たりない！');
+          battleBusy = false;
+          setCommandsDisabled(false);
+          return;
+        }
+        hero.mp -= 3;
+        updateStatusUI();
+        const dmg = 14 + hero.lv * 4 + Math.floor(Math.random() * 6);
+        currentEnemy.hp = Math.max(0, currentEnemy.hp - dmg);
+        spriteEl.classList.add('shake');
+        setTimeout(() => spriteEl.classList.remove('shake'), 180);
+        setMessage(`ゆうしゃは メラを となえた！<br>${currentEnemy.name} に ${dmg} の ほのおダメージ！`);
+      } else if (type === 'hoimi') {
+        if (hero.mp < 3) {
+          setMessage('MPが たりない！');
+          battleBusy = false;
+          setCommandsDisabled(false);
+          return;
+        }
+        hero.mp -= 3;
+        const heal = 18 + hero.lv * 5;
+        hero.hp = Math.min(hero.maxHp, hero.hp + heal);
+        updateStatusUI();
+        setMessage(`ゆうしゃは ホイミを となえた！<br>HPが ${heal} かいふくした！`);
+      } else if (type === 'run') {
+        if (currentEnemy.isBoss) {
+          setMessage('まおうからは にげられない！');
+        } else if (Math.random() < 0.7) {
+          setMessage('ゆうしゃは うまく にげだした！');
+          setTimeout(endBattle, 900);
+          return;
+        } else {
+          setMessage('しかし まわりこまれてしまった！');
+        }
+      }
+
+      document.getElementById('enemy-hp-text').textContent = `HP: ${currentEnemy.hp} / ${currentEnemy.maxHp}`;
+
+      // 勝利判定
+      if (currentEnemy.hp <= 0) {
+        setTimeout(() => {
+          hero.gold += currentEnemy.gold;
+          hero.exp += currentEnemy.exp;
+          let lvText = '';
+          while (hero.exp >= hero.nextExp) {
+            hero.exp -= hero.nextExp;
+            hero.lv++;
+            hero.nextExp = Math.floor(hero.nextExp * 1.45);
+            hero.maxHp += 8;
+            hero.hp = hero.maxHp;
+            hero.maxMp += 4;
+            hero.mp = hero.maxMp;
+            hero.atk += 3;
+            hero.def += 2;
+            lvText = `<br><span style="color:#4ade80;">ゆうしゃは レベル ${hero.lv} に あがった！</span>`;
+          }
+          updateStatusUI();
+
+          if (currentEnemy.isBoss) {
+            setMessage(`まおう ゾーマギアを たおした！ 世界に 平和が もどった！ 🎉${lvText}`);
+            mode = 'ending';
+          } else {
+            setMessage(`${currentEnemy.name} を たおした！ ${currentEnemy.exp} EXP と ${currentEnemy.gold}G を かくとく！${lvText}`);
+            setTimeout(endBattle, 1300);
+          }
+        }, 800);
+        return;
+      }
+
+      // 敵のターン
+      setTimeout(() => {
+        const edmg = Math.max(1, currentEnemy.atk - Math.floor(hero.def / 2) + Math.floor(Math.random() * 4));
+        hero.hp = Math.max(0, hero.hp - edmg);
+        updateStatusUI();
+        setMessage(`${currentEnemy.name} の こうげき！<br>ゆうしゃは ${edmg} の ダメージを うけた！`);
+
+        if (hero.hp <= 0) {
+          setTimeout(() => {
+            hero.x = 2;
+            hero.y = 2;
+            hero.hp = hero.maxHp;
+            hero.mp = hero.maxMp;
+            hero.gold = Math.floor(hero.gold / 2);
+            updateStatusUI();
+            drawField();
+            endBattle();
+            setMessage('ゆうしゃは ちからつきた…<br>お城で いきかえった！（ゴールドが 半分になった）');
+          }, 1100);
+        } else {
+          battleBusy = false;
+          setCommandsDisabled(false);
+        }
+      }, 950);
+    }
+
+    function endBattle() {
+      document.getElementById('battle-screen').classList.remove('active');
+      mode = 'field';
+      battleBusy = false;
+      setCommandsDisabled(false);
+    }
+
+    // キーボード操作（フィールド移動＆バトルショートカット）
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (mode === 'field') {
+        if (e.key === 'ArrowUp') moveHero(0, -1);
+        if (e.key === 'ArrowDown') moveHero(0, 1);
+        if (e.key === 'ArrowLeft') moveHero(-1, 0);
+        if (e.key === 'ArrowRight') moveHero(1, 0);
+      } else if (mode === 'battle' && !battleBusy) {
+        if (e.key === '1') battleAction('attack');
+        if (e.key === '2') battleAction('mera');
+        if (e.key === '3') battleAction('hoimi');
+        if (e.key === '4') battleAction('run');
+      }
+    });
+
+    updateStatusUI();
+    drawField();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>月華霊撃インベーダー — 東方風・弾幕シューティング</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #05030d;
+      color: #f8fafc;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Noto Sans JP", sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+
+    .game-shell {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      height: 100%;
+      max-height: 920px;
+      background: #070412;
+      border-left: 2px solid rgba(244, 114, 182, 0.35);
+      border-right: 2px solid rgba(167, 139, 250, 0.35);
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(139, 92, 246, 0.28);
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* 上部HUD */
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+      background: linear-gradient(180deg, rgba(6, 3, 16, 0.82) 0%, rgba(6, 3, 16, 0) 100%);
+    }
+
+    .hud-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .hud-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      color: #c4b5fd;
+      font-weight: 800;
+    }
+
+    .hud-score {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fef08a;
+      text-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hud-sub {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #f9a8d4;
+    }
+
+    .life-pips {
+      display: flex;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .heart-pip {
+      font-size: 1rem;
+      filter: drop-shadow(0 0 6px rgba(244, 63, 94, 0.8));
+      transition: transform 0.2s, opacity 0.2s;
+    }
+
+    .heart-pip.lost {
+      opacity: 0.2;
+      transform: scale(0.75);
+    }
+
+    /* 必殺ボタン（移動と並ぶ2大操作の1つ） */
+    .special-btn-wrap {
+      position: absolute;
+      right: 18px;
+      bottom: 22px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .special-btn {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 3px solid #fef08a;
+      background: radial-gradient(circle at 35% 30%, #f472b6 0%, #9333ea 58%, #3b0764 100%);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 0.86rem;
+      line-height: 1.15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 24px rgba(236, 72, 153, 0.75), inset 0 0 12px rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: transform 0.08s, filter 0.15s;
+    }
+
+    .special-btn:active:not(:disabled) {
+      transform: scale(0.9);
+      filter: brightness(1.25);
+    }
+
+    .special-btn:disabled {
+      opacity: 0.32;
+      border-color: #64748b;
+      background: radial-gradient(circle at 35% 30%, #475569, #1e293b);
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .special-count-pill {
+      background: rgba(10, 6, 24, 0.88);
+      border: 1.5px solid #facc15;
+      color: #fde047;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.7rem;
+      font-weight: 900;
+      pointer-events: none;
+    }
+
+    .move-hint-pill {
+      position: absolute;
+      left: 16px;
+      bottom: 24px;
+      z-index: 12;
+      pointer-events: none;
+      background: rgba(12, 8, 28, 0.72);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.72rem;
+      color: #e9d5ff;
+      font-weight: 700;
+      backdrop-filter: blur(4px);
+    }
+
+    /* スタート／ゲームオーバーオーバーレイ */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: radial-gradient(circle at 50% 32%, rgba(168, 85, 247, 0.24), rgba(6, 3, 15, 0.94) 72%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay-tag {
+      font-size: 0.72rem;
+      letter-spacing: 0.22em;
+      color: #f9a8d4;
+      font-weight: 800;
+    }
+
+    .overlay-title {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+      font-size: clamp(1.7rem, 6vw, 2.35rem);
+      font-weight: 900;
+      line-height: 1.2;
+      background: linear-gradient(180deg, #ffffff 0%, #fde047 50%, #f472b6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(244, 114, 182, 0.45));
+    }
+
+    .overlay-desc {
+      max-width: 390px;
+      font-size: 0.84rem;
+      line-height: 1.65;
+      color: #e2e8f0;
+      background: rgba(15, 10, 34, 0.85);
+      border: 1px solid rgba(192, 132, 252, 0.4);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .start-cta {
+      background: linear-gradient(180deg, #f472b6 0%, #9333ea 100%);
+      color: #ffffff;
+      border: 2px solid #fef08a;
+      border-radius: 999px;
+      padding: 13px 34px;
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      box-shadow: 0 0 28px rgba(192, 132, 252, 0.65);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    .start-cta:active {
+      transform: scale(0.96);
+    }
+
+    .result-stats {
+      font-size: 0.92rem;
+      color: #fde047;
+      font-weight: 800;
+      line-height: 1.7;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-shell" id="game-shell">
+    <canvas id="game-canvas" width="540" height="860"></canvas>
+
+    <!-- 上部ステータス -->
+    <div class="hud-top">
+      <div class="hud-block">
+        <span class="hud-label">SCORE</span>
+        <span class="hud-score" id="hud-score">000000</span>
+        <span class="hud-sub" id="hud-wave">WAVE 1 · 宵桜結界</span>
+      </div>
+      <div class="hud-block" style="align-items: flex-end;">
+        <span class="hud-label">残機 / GRAZE</span>
+        <div class="life-pips" id="life-pips"></div>
+        <span class="hud-sub" id="hud-graze" style="color:#67e8f9;">GRAZE 0</span>
+      </div>
+    </div>
+
+    <div class="move-hint-pill" id="move-hint-pill">👆 画面をなぞって移動</div>
+
+    <!-- 必殺ボタン -->
+    <div class="special-btn-wrap">
+      <div class="special-count-pill" id="special-count-pill">必殺 ×3</div>
+      <button class="special-btn" id="special-btn" disabled>
+        <span style="font-size:1.25rem;">⚡</span>
+        <span>必殺</span>
+      </button>
+    </div>
+
+    <!-- スタート画面 -->
+    <div class="overlay" id="start-overlay">
+      <div class="overlay-tag">LUNAR DANMAKU INVADER</div>
+      <h1 class="overlay-title">月華霊撃インベーダー</h1>
+      <div class="overlay-desc">
+        操作は<strong style="color:#fde047;">「指ドラッグ移動」</strong>と<strong style="color:#f9a8d4;">「必殺ボタン」</strong>だけ！<br>
+        迫るインベーダー編隊と華麗な弾幕をすり抜け、弾のカスり（GRAZE）と必殺霊撃でハイスコアを狙おう。
+      </div>
+      <button class="start-cta" id="start-btn">出撃する</button>
+    </div>
+
+    <!-- リザルト画面 -->
+    <div class="overlay hidden" id="gameover-overlay">
+      <div class="overlay-tag" id="result-tag">BARRIER BROKEN</div>
+      <h2 class="overlay-title" id="result-title">結界崩壊</h2>
+      <div class="result-stats" id="result-stats"></div>
+      <button class="start-cta" id="retry-btn">もう一度挑む</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const scoreEl = document.getElementById('hud-score');
+      const waveEl = document.getElementById('hud-wave');
+      const grazeEl = document.getElementById('hud-graze');
+      const lifePipsEl = document.getElementById('life-pips');
+      const specialBtn = document.getElementById('special-btn');
+      const specialPill = document.getElementById('special-count-pill');
+      const moveHintPill = document.getElementById('move-hint-pill');
+
+      const startOverlay = document.getElementById('start-overlay');
+      const gameoverOverlay = document.getElementById('gameover-overlay');
+      const startBtn = document.getElementById('start-btn');
+      const retryBtn = document.getElementById('retry-btn');
+
+      // 効果音（Web Audio API・操作時のみ初期化）
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playSe(kind) {
+        if (!audioCtx || audioCtx.state !== 'running') return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (kind === 'shot') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(780, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.055);
+          gain.gain.setValueAtTime(0.03, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.06);
+        } else if (kind === 'hit') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.12);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.13);
+        } else if (kind === 'graze') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1240, now);
+          osc.frequency.exponentialRampToValueAtTime(1680, now + 0.04);
+          gain.gain.setValueAtTime(0.025, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.045);
+        } else if (kind === 'special') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.28);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.4);
+        } else if (kind === 'damage') {
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.26);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.28);
+        }
+      }
+
+      const WAVE_THEMES = [
+        { name: '宵桜結界', bgTop: '#120624', bgBot: '#290b38', moon: '#fef08a', accent: '#f472b6', petal: '#fbcfe8' },
+        { name: '蒼穹星海', bgTop: '#04122b', bgBot: '#0f2957', moon: '#bae6fd', accent: '#38bdf8', petal: '#7dd3fc' },
+        { name: '紅蓮月蝕', bgTop: '#24050d', bgBot: '#470a1c', moon: '#fb7185', accent: '#fb923c', petal: '#fda4af' },
+        { name: '翡翠霊森', bgTop: '#041d17', bgBot: '#0d3b2e', moon: '#a7f3d0', accent: '#34d399', petal: '#6ee7b7' }
+      ];
+
+      // 背景パーティクル・星・花びら
+      const stars = Array.from({ length: 55 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: 0.8 + Math.random() * 2.1,
+        spd: 18 + Math.random() * 48,
+        tw: Math.random() * Math.PI * 2
+      }));
+
+      const petals = Array.from({ length: 24 }, () => ({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        size: 4 + Math.random() * 5,
+        vy: 35 + Math.random() * 45,
+        vx: -18 + Math.random() * 36,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 3.5
+      }));
+
+      let gameState = 'title'; // 'title' | 'playing' | 'gameover'
+      let score = 0;
+      let graze = 0;
+      let wave = 1;
+      let time = 0;
+      let hitStop = 0;
+      let screenShake = 0;
+      let specialFlash = 0;
+      let specialBeamAlpha = 0;
+      let bossWarningTimer = 0;
+
+      const player = {
+        x: W * 0.5,
+        y: H * 0.78,
+        hitRadius: 5.5,      // 東方風のシビア＆爽快な当たり判定コア
+        grazeRadius: 24,
+        lives: 3,
+        maxLives: 4,
+        specials: 3,
+        maxSpecials: 4,
+        invuln: 0,
+        shotTimer: 0,
+        dragging: false,
+        pointerId: null,
+        lastPointerX: 0,
+        lastPointerY: 0
+      };
+
+      let playerBullets = [];
+      let enemyBullets = [];
+      let enemies = [];
+      let particles = [];
+      let floatingTexts = [];
+      let formationDir = 1;
+      let formationDropTimer = 0;
+
+      function renderLifePips() {
+        lifePipsEl.innerHTML = '';
+        for (let i = 0; i < player.maxLives; i++) {
+          const span = document.createElement('span');
+          span.className = 'heart-pip' + (i >= player.lives ? ' lost' : '');
+          span.textContent = '💖';
+          lifePipsEl.appendChild(span);
+        }
+      }
+
+      function updateHud() {
+        scoreEl.textContent = String(Math.floor(score)).padStart(6, '0');
+        const theme = WAVE_THEMES[(wave - 1) % WAVE_THEMES.length];
+        waveEl.textContent = `WAVE ${wave} · ${theme.name}`;
+        grazeEl.textContent = `GRAZE ${graze}`;
+        specialPill.textContent = `必殺 ×${player.specials}`;
+        specialBtn.disabled = gameState !== 'playing' || player.specials <= 0;
+        renderLifePips();
+      }
+
+      function spawnInvaderWave(waveNum) {
+        enemies = [];
+        formationDir = 1;
+        formationDropTimer = 0;
+
+        const cols = 7;
+        const rows = Math.min(4, 2 + Math.floor((waveNum + 1) / 2));
+        const spacingX = 64;
+        const spacingY = 50;
+        const startX = (W - (cols - 1) * spacingX) * 0.5;
+        const startY = 112;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const kind = r === 0 ? 'crown' : (r === 1 ? 'lantern' : 'invader');
+            const hp = (2 + waveNum) + (r === 0 ? 3 : r === 1 ? 1 : 0);
+            enemies.push({
+              x: startX + c * spacingX,
+              y: startY + r * spacingY,
+              baseX: startX + c * spacingX,
+              baseY: startY + r * spacingY,
+              w: 34,
+              h: 28,
+              hp,
+              maxHp: hp,
+              kind,
+              phase: (r * cols + c) * 0.45,
+              fireCd: 1.1 + ((r * cols + c) % 5) * 0.42 + Math.random() * 0.6
+            });
+          }
+        }
+
+        // 2ウェーブごとに霊峰ボスを召喚
+        if (waveNum % 2 === 0) {
+          bossWarningTimer = 1.6;
+          enemies.push({
+            x: W * 0.5,
+            y: 148,
+            baseX: W * 0.5,
+            baseY: 148,
+            w: 76,
+            h: 64,
+            hp: 42 + waveNum * 14,
+            maxHp: 42 + waveNum * 14,
+            kind: 'boss',
+            phase: 0,
+            fireCd: 1.3,
+            patternStep: 0
+          });
+        }
+      }
+
+      function resetGame() {
+        score = 0;
+        graze = 0;
+        wave = 1;
+        time = 0;
+        hitStop = 0;
+        screenShake = 0;
+        specialFlash = 0;
+        specialBeamAlpha = 0;
+        bossWarningTimer = 0;
+
+        player.x = W * 0.5;
+        player.y = H * 0.78;
+        player.lives = 3;
+        player.specials = 3;
+        player.invuln = 1.2;
+        player.shotTimer = 0;
+        player.dragging = false;
+        player.pointerId = null;
+
+        playerBullets = [];
+        enemyBullets = [];
+        particles = [];
+        floatingTexts = [];
+
+        spawnInvaderWave(1);
+        updateHud();
+      }
+
+      function startGame() {
+        ensureAudio();
+        playSe('special');
+        resetGame();
+        gameState = 'playing';
+        startOverlay.classList.add('hidden');
+        gameoverOverlay.classList.add('hidden');
+        updateHud();
+      }
+
+      function triggerGameOver() {
+        gameState = 'gameover';
+        player.dragging = false;
+        updateHud();
+        document.getElementById('result-tag').textContent = 'SPIRIT BARRIER SHATTERED';
+        document.getElementById('result-title').textContent = '結界崩壊';
+        document.getElementById('result-stats').innerHTML =
+          `到達 WAVE：<strong>${wave}</strong><br>最終スコア：<strong>${Math.floor(score).toLocaleString()}</strong><br>弾幕カスり（GRAZE）：<strong>${graze}</strong>`;
+        gameoverOverlay.classList.remove('hidden');
+      }
+
+      // 必殺技：月華浄化霊撃（全弾消去＋広範囲ダメージ＋無敵）
+      function activateSpecial() {
+        if (gameState !== 'playing' || player.specials <= 0) return;
+        ensureAudio();
+        playSe('special');
+
+        player.specials--;
+        player.invuln = Math.max(player.invuln, 2.2);
+        specialFlash = 0.55;
+        specialBeamAlpha = 1.0;
+        screenShake = 14;
+        hitStop = 0.05;
+
+        // 画面内の敵弾をすべて星光粒子へ変換＆スコアボーナス
+        const clearedCount = enemyBullets.length;
+        for (const b of enemyBullets) {
+          spawnBurst(b.x, b.y, '#fef08a', 5, 130);
+        }
+        enemyBullets = [];
+        score += clearedCount * 35;
+
+        // 画面内の敵全体に大霊撃ダメージ
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const en = enemies[i];
+          const dmg = en.kind === 'boss' ? 38 : 99;
+          en.hp -= dmg;
+          spawnBurst(en.x, en.y, '#f472b6', 14, 240);
+          if (en.hp <= 0) {
+            destroyEnemy(i);
+          }
+        }
+
+        floatingTexts.push({
+          x: player.x,
+          y: player.y - 44,
+          text: `月華浄化霊撃！ (${clearedCount}弾消去)`,
+          color: '#fef08a',
+          life: 1.0
+        });
+
+        updateHud();
+      }
+
+      function destroyEnemy(index) {
+        const en = enemies[index];
+        const pts = en.kind === 'boss' ? 2500 : (en.kind === 'crown' ? 240 : 120);
+        score += pts * (1 + (wave - 1) * 0.15);
+        spawnBurst(en.x, en.y, en.kind === 'boss' ? '#fde047' : '#c084fc', en.kind === 'boss' ? 32 : 12, 220);
+        if (en.kind === 'boss') {
+          screenShake = 18;
+          player.specials = Math.min(player.maxSpecials, player.specials + 1);
+          floatingTexts.push({
+            x: en.x,
+            y: en.y,
+            text: 'BOSS撃破！ 必殺+1',
+            color: '#67e8f9',
+            life: 1.3
+          });
+        }
+        enemies.splice(index, 1);
+      }
+
+      function spawnBurst(x, y, color, count, maxSpeed) {
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+          const spd = 40 + Math.random() * maxSpeed;
+          particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            r: 2 + Math.random() * 3.5,
+            color,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7
+          });
+        }
+      }
+
+      // 弾幕パターン生成
+      function fireEnemyDanmaku(en) {
+        if (en.kind === 'boss') {
+          en.patternStep = (en.patternStep + 1) % 3;
+          if (en.patternStep === 0) {
+            // 華麗な花弁リング弾
+            const count = 16 + Math.min(10, wave * 2);
+            const baseAngle = time * 1.4;
+            for (let i = 0; i < count; i++) {
+              const a = baseAngle + (Math.PI * 2 * i) / count;
+              const spd = 155 + wave * 10;
+              enemyBullets.push({
+                x: en.x, y: en.y + 18,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd,
+                r: 6.5,
+                color: i % 2 === 0 ? '#f472b6' : '#c084fc',
+                grazed: false
+              });
+            }
+          } else if (en.patternStep === 1) {
+            // 自機狙い5連扇弾
+            const aim = Math.atan2(player.y - en.y, player.x - en.x);
+            for (let k = -2; k <= 2; k++) {
+              const a = aim + k * 0.16;
+              const spd = 210 + wave * 12;
+              enemyBullets.push({
+                x: en.x, y: en.y + 22,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd,
+                r: 6,
+                color: '#fde047',
+                grazed: false
+              });
+            }
+          } else {
+            // らせん（スパイラル）弾幕
+            for (let arm = 0; arm < 3; arm++) {
+              const a = time * 3.2 + (Math.PI * 2 * arm) / 3;
+              const spd = 175 + wave * 10;
+              enemyBullets.push({
+                x: en.x, y: en.y + 16,
+                vx: Math.cos(a) * spd,
+                vy: Math.sin(a) * spd,
+                r: 5.5,
+                color: '#38bdf8',
+                grazed: false
+              });
+            }
+          }
+          return;
+        }
+
+        // インベーダー編隊の弾幕
+        if (en.kind === 'crown') {
+          const aim = Math.atan2(player.y - en.y, player.x - en.x);
+          for (const spread of [-0.18, 0, 0.18]) {
+            const spd = 165 + wave * 12;
+            enemyBullets.push({
+              x: en.x, y: en.y + 14,
+              vx: Math.cos(aim + spread) * spd,
+              vy: Math.sin(aim + spread) * spd,
+              r: 5.5,
+              color: '#fb7185',
+              grazed: false
+            });
+          }
+        } else {
+          const spd = 145 + wave * 11;
+          const a = en.kind === 'lantern'
+            ? Math.atan2(player.y - en.y, player.x - en.x)
+            : Math.PI * 0.5 + Math.sin(time * 2 + en.phase) * 0.25;
+          enemyBullets.push({
+            x: en.x, y: en.y + 12,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            r: 5,
+            color: en.kind === 'lantern' ? '#facc15' : '#e879f9',
+            grazed: false
+          });
+        }
+      }
+
+      function damagePlayer() {
+        if (player.invuln > 0 || gameState !== 'playing') return;
+        playSe('damage');
+        player.lives--;
+        player.invuln = 2.0;
+        screenShake = 16;
+        hitStop = 0.06;
+        spawnBurst(player.x, player.y, '#fb7185', 22, 240);
+
+        // 近くの敵弾を少し払う
+        enemyBullets = enemyBullets.filter(b => Math.hypot(b.x - player.x, b.y - player.y) > 95);
+
+        updateHud();
+        if (player.lives <= 0) {
+          triggerGameOver();
+        }
+      }
+
+      // 更新処理
+      function update(dt) {
+        time += dt;
+
+        // 背景星・桜吹雪は常に動かす
+        for (const s of stars) {
+          s.y += s.spd * dt;
+          if (s.y > H) { s.y = -4; s.x = Math.random() * W; }
+        }
+        for (const p of petals) {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+          if (p.y > H + 12) { p.y = -12; p.x = Math.random() * W; }
+          if (p.x < -12) p.x = W + 12;
+          if (p.x > W + 12) p.x = -12;
+        }
+
+        if (gameState !== 'playing') return;
+
+        if (hitStop > 0) {
+          hitStop = Math.max(0, hitStop - dt);
+          return;
+        }
+
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 45);
+        if (specialFlash > 0) specialFlash = Math.max(0, specialFlash - dt * 1.4);
+        if (specialBeamAlpha > 0) specialBeamAlpha = Math.max(0, specialBeamAlpha - dt * 2.4);
+        if (bossWarningTimer > 0) bossWarningTimer = Math.max(0, bossWarningTimer - dt);
+        if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+        // 自機移動範囲制限
+        player.x = Math.max(24, Math.min(W - 24, player.x));
+        player.y = Math.max(90, Math.min(H - 115, player.y));
+
+        // 自動霊撃ショット（3WAY札＋集中弾）
+        player.shotTimer -= dt;
+        if (player.shotTimer <= 0) {
+          player.shotTimer = 0.11;
+          playSe('shot');
+          for (const offset of [-14, 0, 14]) {
+            playerBullets.push({
+              x: player.x + offset * 0.7,
+              y: player.y - 22,
+              vx: offset * 3.8,
+              vy: -680,
+              dmg: offset === 0 ? 1.5 : 1.0
+            });
+          }
+        }
+
+        // 自機弾移動＆敵ヒット判定
+        for (let i = playerBullets.length - 1; i >= 0; i--) {
+          const pb = playerBullets[i];
+          pb.x += pb.vx * dt;
+          pb.y += pb.vy * dt;
+          if (pb.y < -24 || pb.x < -20 || pb.x > W + 20) {
+            playerBullets.splice(i, 1);
+            continue;
+          }
+
+          let hit = false;
+          for (let j = enemies.length - 1; j >= 0; j--) {
+            const en = enemies[j];
+            if (Math.abs(pb.x - en.x) < en.w * 0.52 && Math.abs(pb.y - en.y) < en.h * 0.52) {
+              en.hp -= pb.dmg;
+              hit = true;
+              spawnBurst(pb.x, pb.y, '#f9a8d4', 3, 90);
+              if (en.hp <= 0) {
+                playSe('hit');
+                destroyEnemy(j);
+              }
+              break;
+            }
+          }
+          if (hit) playerBullets.splice(i, 1);
+        }
+
+        // インベーダー編隊の横移動＆降下
+        let hitEdge = false;
+        const speedX = (54 + wave * 9) * formationDir;
+        for (const en of enemies) {
+          if (en.kind === 'boss') {
+            en.x = W * 0.5 + Math.sin(time * 1.35) * 145;
+            en.y = 152 + Math.cos(time * 2.1) * 24;
+          } else {
+            en.x += speedX * dt;
+            if (en.x < 34 || en.x > W - 34) hitEdge = true;
+          }
+
+          en.fireCd -= dt;
+          if (en.fireCd <= 0) {
+            const baseInterval = en.kind === 'boss'
+              ? Math.max(0.68, 1.35 - wave * 0.07)
+              : Math.max(1.35, 2.85 - wave * 0.14);
+            en.fireCd = baseInterval + Math.random() * 0.85;
+            fireEnemyDanmaku(en);
+          }
+
+          // 自機と敵本体の接触
+          if (Math.hypot(en.x - player.x, en.y - player.y) < en.w * 0.42 + player.hitRadius) {
+            damagePlayer();
+          }
+        }
+
+        if (hitEdge) {
+          formationDir *= -1;
+          formationDropTimer++;
+          for (const en of enemies) {
+            if (en.kind !== 'boss') {
+              en.x = Math.max(34, Math.min(W - 34, en.x + formationDir * 8));
+              if (formationDropTimer % 2 === 0) {
+                en.y = Math.min(H * 0.56, en.y + 12);
+              }
+            }
+          }
+        }
+
+        // 敵弾幕の移動・GRAZE（カスり）・被弾判定
+        for (let i = enemyBullets.length - 1; i >= 0; i--) {
+          const b = enemyBullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.x < -30 || b.x > W + 30 || b.y < -30 || b.y > H + 30) {
+            enemyBullets.splice(i, 1);
+            continue;
+          }
+
+          const dist = Math.hypot(b.x - player.x, b.y - player.y);
+          if (dist < b.r + player.hitRadius) {
+            enemyBullets.splice(i, 1);
+            damagePlayer();
+            continue;
+          }
+
+          if (!b.grazed && dist < b.r + player.grazeRadius) {
+            b.grazed = true;
+            graze++;
+            score += 50;
+            playSe('graze');
+            spawnBurst(player.x, player.y, '#67e8f9', 4, 110);
+            updateHud();
+          }
+        }
+
+        // エフェクト＆フローティングテキスト
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 36 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        // ウェーブクリア判定
+        if (enemies.length === 0) {
+          wave++;
+          score += 600 * wave;
+          if (wave % 3 === 0) {
+            player.specials = Math.min(player.maxSpecials, player.specials + 1);
+          }
+          enemyBullets = [];
+          floatingTexts.push({
+            x: W * 0.5,
+            y: H * 0.42,
+            text: `WAVE ${wave} 突入！`,
+            color: '#fde047',
+            life: 1.3
+          });
+          spawnInvaderWave(wave);
+          updateHud();
+        }
+      }
+
+      // 描画処理
+      function drawBackground(theme) {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, theme.bgTop);
+        grad.addColorStop(1, theme.bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // 星空
+        for (const s of stars) {
+          const alpha = 0.35 + 0.55 * Math.sin(time * 3 + s.tw);
+          ctx.fillStyle = `rgba(255, 255, 255, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // 満月＆背後の魔法陣
+        const moonX = W * 0.5;
+        const moonY = H * 0.32;
+        const moonGlow = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 155);
+        moonGlow.addColorStop(0, theme.moon);
+        moonGlow.addColorStop(0.35, 'rgba(244, 114, 182, 0.22)');
+        moonGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = moonGlow;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 155, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = theme.moon;
+        ctx.globalAlpha = 0.24;
+        ctx.beginPath();
+        ctx.arc(moonX, moonY, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // 回転する霊界魔法陣
+        ctx.save();
+        ctx.translate(moonX, moonY);
+        ctx.rotate(time * 0.22);
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.22)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 108, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeRect(-72, -72, 144, 144);
+        ctx.rotate(Math.PI / 4);
+        ctx.strokeRect(-72, -72, 144, 144);
+        ctx.restore();
+
+        // 桜／霊花の花びら
+        for (const p of petals) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = theme.petal;
+          ctx.globalAlpha = 0.55;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawEnemy(en) {
+        ctx.save();
+        ctx.translate(en.x, en.y);
+
+        if (en.kind === 'boss') {
+          // 霊峰ボス（翼＆冠＆魔導コア）
+          const flap = Math.sin(time * 6) * 8;
+          ctx.fillStyle = '#581c87';
+          ctx.beginPath();
+          ctx.moveTo(-16, -6);
+          ctx.lineTo(-78, -32 + flap);
+          ctx.lineTo(-52, 22);
+          ctx.moveTo(16, -6);
+          ctx.lineTo(78, -32 + flap);
+          ctx.lineTo(52, 22);
+          ctx.fill();
+
+          ctx.fillStyle = '#c026d3';
+          ctx.beginPath();
+          ctx.arc(0, 2, 32, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 冠
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.moveTo(-22, -22);
+          ctx.lineTo(-14, -38);
+          ctx.lineTo(0, -26);
+          ctx.lineTo(14, -38);
+          ctx.lineTo(22, -22);
+          ctx.closePath();
+          ctx.fill();
+
+          // 眼
+          ctx.fillStyle = '#fef9c3';
+          ctx.fillRect(-15, -4, 9, 5);
+          ctx.fillRect(6, -4, 9, 5);
+
+          // ボスHPバー
+          const bw = 96;
+          const ratio = Math.max(0, en.hp / en.maxHp);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(-bw * 0.5, -52, bw, 7);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(-bw * 0.5, -52, bw * ratio, 7);
+        } else {
+          // インベーダー＆異形魔導コア
+          const legSwing = Math.sin(time * 9 + en.phase) * 4;
+          const bodyColor = en.kind === 'crown' ? '#f43f5e' : (en.kind === 'lantern' ? '#f59e0b' : '#a855f7');
+          const accentColor = en.kind === 'crown' ? '#fde047' : '#67e8f9';
+
+          // 触角・脚
+          ctx.strokeStyle = accentColor;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-8, -11); ctx.lineTo(-15, -20);
+          ctx.moveTo(8, -11); ctx.lineTo(15, -20);
+          ctx.moveTo(-12, 9); ctx.lineTo(-17 + legSwing, 17);
+          ctx.moveTo(0, 10); ctx.lineTo(0, 18 - legSwing);
+          ctx.moveTo(12, 9); ctx.lineTo(17 + legSwing, 17);
+          ctx.stroke();
+
+          // 本体シェル
+          ctx.fillStyle = bodyColor;
+          ctx.beginPath();
+          ctx.roundRect(-17, -12, 34, 22, 8);
+          ctx.fill();
+
+          // 瞳
+          ctx.fillStyle = '#090514';
+          ctx.fillRect(-9, -4, 5, 6);
+          ctx.fillRect(4, -4, 5, 6);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-8, -3, 2, 2);
+          ctx.fillRect(5, -3, 2, 2);
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        if (player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        ctx.save();
+        ctx.translate(player.x, player.y);
+
+        // 回転する霊力オーラ
+        ctx.save();
+        ctx.rotate(time * 2.4);
+        ctx.strokeStyle = 'rgba(244, 114, 182, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+
+        // 巫女マント・羽衣
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(0, -4);
+        ctx.lineTo(-22, 18);
+        ctx.lineTo(22, 18);
+        ctx.closePath();
+        ctx.fill();
+
+        // 衣装
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(-10, -4, 20, 18, 5);
+        ctx.fill();
+
+        // 髪＆リボン
+        ctx.fillStyle = '#1e1b4b';
+        ctx.beginPath();
+        ctx.arc(0, -11, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(-13, -18, 26, 5);
+
+        // 東方風のシビアな当たり判定コア（中心の白い光点＋赤枠）
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, 2, player.hitRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      function render() {
+        const theme = WAVE_THEMES[(wave - 1) % WAVE_THEMES.length];
+        ctx.save();
+
+        if (screenShake > 0) {
+          const sx = (Math.random() - 0.5) * screenShake;
+          const sy = (Math.random() - 0.5) * screenShake;
+          ctx.translate(sx, sy);
+        }
+
+        drawBackground(theme);
+
+        // 必殺技の霊撃ビーム演出
+        if (specialBeamAlpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = specialBeamAlpha * 0.72;
+          const beamGrad = ctx.createLinearGradient(player.x - 110, 0, player.x + 110, 0);
+          beamGrad.addColorStop(0, 'rgba(244, 114, 182, 0)');
+          beamGrad.addColorStop(0.5, '#fef08a');
+          beamGrad.addColorStop(1, 'rgba(192, 132, 252, 0)');
+          ctx.fillStyle = beamGrad;
+          ctx.fillRect(player.x - 110, 0, 220, H);
+          ctx.restore();
+        }
+
+        // 自機弾（霊札）
+        for (const pb of playerBullets) {
+          ctx.save();
+          ctx.translate(pb.x, pb.y);
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(-3, -10, 6, 18);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(-2, -8, 4, 6);
+          ctx.restore();
+        }
+
+        // 敵
+        for (const en of enemies) {
+          drawEnemy(en);
+        }
+
+        // 敵弾幕（発光オーブ弾）
+        for (const b of enemyBullets) {
+          ctx.save();
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r * 0.52, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = b.color;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (gameState === 'playing') {
+          drawPlayer();
+        }
+
+        // パーティクル
+        for (const pt of particles) {
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // フローティングテキスト
+        for (const ft of floatingTexts) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ft.life);
+          ctx.font = '900 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#090414';
+          ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+
+        // ボス警告バナー
+        if (bossWarningTimer > 0 && gameState === 'playing') {
+          ctx.save();
+          ctx.fillStyle = 'rgba(190, 24, 93, 0.78)';
+          ctx.fillRect(0, H * 0.36, W, 54);
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠ 霊峰の次元ボス 出現！ ⚠', W * 0.5, H * 0.36 + 34);
+          ctx.restore();
+        }
+
+        // 必殺フラッシュ
+        if (specialFlash > 0) {
+          ctx.fillStyle = `rgba(255, 250, 220, ${(specialFlash * 0.55).toFixed(2)})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        ctx.restore();
+      }
+
+      // 移動操作：キャンバス上の指/ポインタードラッグで相対追従
+      function clientToCanvas(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: ((clientX - rect.left) / rect.width) * W,
+          y: ((clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (gameState !== 'playing') return;
+        ensureAudio();
+        canvas.setPointerCapture(e.pointerId);
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        player.dragging = true;
+        player.pointerId = e.pointerId;
+        player.lastPointerX = pt.x;
+        player.lastPointerY = pt.y;
+        moveHintPill.style.opacity = '0.35';
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!player.dragging || e.pointerId !== player.pointerId || gameState !== 'playing') return;
+        const pt = clientToCanvas(e.clientX, e.clientY);
+        const dx = pt.x - player.lastPointerX;
+        const dy = pt.y - player.lastPointerY;
+        player.lastPointerX = pt.x;
+        player.lastPointerY = pt.y;
+
+        // 指の動きに1.15倍で追従し、スマホでも画面端まで楽に移動可能に
+        player.x += dx * 1.15;
+        player.y += dy * 1.15;
+      });
+
+      function releasePointer(e) {
+        if (e.pointerId === player.pointerId) {
+          player.dragging = false;
+          player.pointerId = null;
+        }
+      }
+
+      canvas.addEventListener('pointerup', releasePointer);
+      canvas.addEventListener('pointercancel', releasePointer);
+
+      // 必殺ボタン操作
+      specialBtn.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        activateSpecial();
+      });
+
+      startBtn.addEventListener('click', startGame);
+      retryBtn.addEventListener('click', startGame);
+
+      // メインループ
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      updateHud();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

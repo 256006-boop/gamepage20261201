@@ -1,0 +1,3027 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>聖晶伝説アルカディア - 四季の群島＆六次元RPG</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: #03060d;
+      color: #f8fafc;
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Noto Sans JP", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 6px;
+      touch-action: manipulation;
+    }
+
+    .title-screen {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 22%, rgba(250, 204, 21, 0.2), transparent 55%),
+        radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.18), transparent 50%),
+        radial-gradient(circle at 82% 78%, rgba(244, 114, 182, 0.14), transparent 50%),
+        linear-gradient(180deg, #090e1d 0%, #020409 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .title-screen.hidden { display: none; }
+
+    .title-crest {
+      font-size: 3.2rem;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 24px rgba(250, 204, 21, 0.7));
+      animation: floatCrest 3s ease-in-out infinite;
+    }
+
+    @keyframes floatCrest {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .title-sub {
+      color: #38bdf8;
+      letter-spacing: 0.2em;
+      font-size: 0.74rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .title-main {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+      font-size: clamp(1.75rem, 4.8vw, 3.3rem);
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      background: linear-gradient(180deg, #fef9c3 0%, #facc15 50%, #b45309 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 16px;
+    }
+
+    .name-card {
+      background: rgba(12, 19, 38, 0.95);
+      border: 2px solid #facc15;
+      border-radius: 14px;
+      padding: 18px 20px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .name-input {
+      width: 100%;
+      background: #020617;
+      color: #fde047;
+      border: 2px solid #475569;
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 1.1rem;
+      font-weight: 800;
+      text-align: center;
+      outline: none;
+      user-select: text;
+    }
+
+    .name-input:focus { border-color: #facc15; }
+
+    .preset-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-chip {
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #475569;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .preset-chip:hover { border-color: #facc15; color: #fde047; }
+
+    .start-btn {
+      background: linear-gradient(180deg, #eab308 0%, #a16207 100%);
+      color: #090d16;
+      border: 2px solid #fef08a;
+      border-radius: 10px;
+      padding: 11px 18px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .continue-btn {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 9px 18px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .continue-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .rpg-cabinet {
+      width: 100%;
+      max-width: 1220px;
+      background: #060a13;
+      border: 2.5px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 8px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.92);
+    }
+
+    .dq-window {
+      background: linear-gradient(180deg, rgba(12, 20, 40, 0.97) 0%, rgba(6, 10, 22, 0.98) 100%);
+      border: 2px solid #e2e8f0;
+      box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.35);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .top-status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 7px;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .party-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .member-chip {
+      background: #0f172a;
+      border: 1.5px solid #475569;
+      border-radius: 6px;
+      padding: 3px 7px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.73rem;
+    }
+
+    .member-chip.active-turn {
+      border-color: #fde047;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+    }
+
+    .hp-val { color: #4ade80; }
+    .mp-val { color: #38bdf8; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+
+    .mini-btn:hover, .mini-btn:active { background: #334155; border-color: #fde047; }
+    .mini-btn.muted { opacity: 0.5; border-color: #64748b; }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 292px;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .screen-area {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border: 2.5px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #02040a;
+    }
+
+    #field-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .side-title {
+      color: #fde047;
+      font-size: 0.75rem;
+      font-weight: 800;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 2px;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .chapter-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, #1d4ed8, #0369a1);
+      color: #fef08a;
+      border: 1px solid #38bdf8;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 0.67rem;
+      font-weight: 800;
+      margin-bottom: 3px;
+    }
+
+    .story-box {
+      font-size: 0.72rem;
+      line-height: 1.44;
+      color: #e2e8f0;
+    }
+
+    #minimap-canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #020617;
+      border: 1px solid #475569;
+      border-radius: 4px;
+    }
+
+    .equip-lines {
+      font-size: 0.71rem;
+      line-height: 1.44;
+      color: #cbd5e1;
+    }
+
+    .battle-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 35%, #1e1b4b, #090d16 70%, #000000 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      z-index: 15;
+    }
+
+    .battle-screen.active { display: flex; }
+
+    .battle-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+    }
+
+    .battle-stage {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    #battle-canvas {
+      display: block;
+      width: 100%;
+      max-width: 580px;
+      height: 185px;
+    }
+
+    .monster-name {
+      font-size: 1rem;
+      font-weight: 900;
+      color: #fde047;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.9);
+    }
+
+    .hp-bar-outer {
+      width: 200px;
+      height: 8px;
+      background: #1e293b;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .hp-bar-inner {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      width: 100%;
+      transition: width 0.2s;
+    }
+
+    .battle-commands {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .cmd-btn {
+      background: #090d16;
+      color: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .cmd-btn:hover:not(:disabled), .cmd-btn:active:not(:disabled) {
+      background: #fde047;
+      color: #090d16;
+      border-color: #fde047;
+    }
+
+    .cmd-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .overlay-modal {
+      position: absolute;
+      inset: 8px;
+      background: rgba(5, 8, 17, 0.985);
+      border: 2.5px solid #fde047;
+      border-radius: 10px;
+      padding: 11px 13px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 25;
+      overflow-y: auto;
+    }
+
+    .overlay-modal.active { display: flex; }
+
+    .modal-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+      gap: 6px;
+      margin: 7px 0;
+    }
+
+    .dialogue-box {
+      background: #0f172a;
+      border: 2px solid #38bdf8;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 6px 0;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #f8fafc;
+    }
+
+    .dialogue-speaker {
+      color: #fde047;
+      font-weight: 900;
+      font-size: 0.86rem;
+      margin-bottom: 4px;
+    }
+
+    .casino-box {
+      background: #0f172a;
+      border: 1.5px solid #facc15;
+      border-radius: 8px;
+      padding: 9px;
+      margin: 5px 0;
+      text-align: center;
+    }
+
+    .slot-reels {
+      font-size: 1.9rem;
+      letter-spacing: 0.22em;
+      background: #020617;
+      border: 2px solid #ef4444;
+      border-radius: 8px;
+      padding: 5px 12px;
+      display: inline-block;
+      margin: 5px 0;
+    }
+
+    .message-window {
+      min-height: 68px;
+      font-size: 0.85rem;
+      line-height: 1.48;
+    }
+
+    .mobile-pad-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      padding: 6px 10px;
+      background: #0b1120;
+      border: 1.5px solid #334155;
+      border-radius: 10px;
+      gap: 10px;
+    }
+
+    .dpad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 46px);
+      grid-template-rows: repeat(2, 42px);
+      gap: 4px;
+    }
+
+    .pad-btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 2px solid #94a3b8;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .pad-btn:active {
+      background: #fde047;
+      color: #090d16;
+      border-color: #fde047;
+      transform: scale(0.95);
+    }
+
+    .action-pad {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .a-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ef4444, #991b1b);
+      border: 2.5px solid #fca5a5;
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .a-btn:active { transform: scale(0.94); }
+
+    .controls-hint {
+      font-size: 0.72rem;
+      color: #94a3b8;
+      line-height: 1.38;
+    }
+
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .side-panel { display: grid; grid-template-columns: 1fr 1fr; }
+      .side-panel .dq-window:first-child { grid-column: 1 / -1; }
+      #battle-canvas { height: 155px; }
+      .battle-commands { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 540px) {
+      .side-panel { grid-template-columns: 1fr; }
+      .controls-hint { display: none; }
+      .dpad-grid {
+        grid-template-columns: repeat(3, 44px);
+        grid-template-rows: repeat(2, 40px);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- タイトル画面 -->
+  <div class="title-screen" id="title-screen">
+    <div class="title-crest">👑🌸☀️🍂❄️🐉</div>
+    <div class="title-sub">FOUR SEASONS ARCHIPELAGO · SIX DIMENSIONS RPG</div>
+    <h1 class="title-main">聖晶伝説アルカディア</h1>
+
+    <div class="name-card">
+      <div style="font-size:0.86rem; color:#e2e8f0; font-weight:700;">勇者の名前を入力してください（最大8文字）</div>
+      <input type="text" id="hero-name-input" class="name-input" maxlength="8" value="アルス" placeholder="なまえを入力">
+      <div class="preset-row">
+        <button class="preset-chip" onclick="setPresetName('アルス')">アルス</button>
+        <button class="preset-chip" onclick="setPresetName('レオン')">レオン</button>
+        <button class="preset-chip" onclick="setPresetName('セリア')">セリア</button>
+        <button class="preset-chip" onclick="setPresetName('カイ')">カイ</button>
+        <button class="preset-chip" onclick="setPresetName('ジョー')">ジョー</button>
+      </div>
+      <button class="start-btn" onclick="startNewAdventure()">▶ はじめから 冒険に出る</button>
+      <button class="continue-btn" id="continue-btn" onclick="loadSavedAdventure()">▶ つづきから 再開する</button>
+      <a href="index.html" style="color:#94a3b8; font-size:0.78rem; text-decoration:none; margin-top:2px;">◀ 古代の遊戯神殿へ戻る</a>
+    </div>
+  </div>
+
+  <!-- ゲーム本編 -->
+  <div class="rpg-cabinet">
+    <div class="dq-window top-status-bar">
+      <div class="party-cards" id="party-cards"></div>
+      <div class="top-actions">
+        <span style="color:#fde047; margin-right:2px;">💰<span id="st-gold">150</span>G</span>
+        <button class="mini-btn" id="bgm-toggle-btn" onclick="toggleBgm()">🎵 BGM: ON</button>
+        <button class="mini-btn" id="se-toggle-btn" onclick="toggleSound()">🔊 SE: ON</button>
+        <button class="mini-btn" onclick="openCraftModal()">⚒️ 工房</button>
+        <button class="mini-btn" onclick="openQuestModal()">📜 クエスト</button>
+        <button class="mini-btn" onclick="openCasinoModal()">🎰 カジノ</button>
+        <button class="mini-btn" onclick="openArenaModal()">🏟️ 闘技場</button>
+        <button class="mini-btn" onclick="openStatusModal()">👥 仲間/職業</button>
+        <button class="mini-btn" onclick="openBagModal()">🎒 どうぐ/竜笛</button>
+        <button class="mini-btn" onclick="openDexModal()">📖 図鑑</button>
+        <button class="mini-btn" onclick="saveAdventure(true)">💾 記録</button>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <div class="screen-area">
+        <canvas id="field-canvas" width="672" height="420"></canvas>
+
+        <!-- バトル画面 -->
+        <div class="battle-screen" id="battle-screen">
+          <div class="battle-header">
+            <span id="battle-zone-label">遭遇エリア</span>
+            <span id="turn-actor-label" style="color:#fde047; font-weight:800;">行動選択</span>
+          </div>
+          <div class="battle-stage">
+            <div class="monster-name" id="enemy-name">魔物 が あらわれた！</div>
+            <div class="hp-bar-outer">
+              <div class="hp-bar-inner" id="enemy-hp-bar"></div>
+            </div>
+            <div style="font-size:0.75rem; color:#cbd5e1; margin-top:2px;" id="enemy-hp-text">HP: 20 / 20</div>
+            <canvas id="battle-canvas" width="580" height="185"></canvas>
+          </div>
+          <div class="battle-commands" id="battle-commands"></div>
+        </div>
+
+        <!-- モーダル -->
+        <div class="overlay-modal" id="overlay-modal">
+          <div>
+            <h3 id="modal-title" style="color:#fde047; font-size:0.98rem;">メニュー</h3>
+            <div id="modal-extra"></div>
+            <div class="modal-list" id="modal-list"></div>
+          </div>
+          <button class="cmd-btn" onclick="closeModal()">▶ とじる</button>
+        </div>
+      </div>
+
+      <div class="side-panel">
+        <div class="dq-window">
+          <div class="side-title">
+            <span>📜 聖晶叙事詩（メイン物語）</span>
+            <span id="coord-label" style="color:#94a3b8; font-weight:400;">(60, 56)</span>
+          </div>
+          <div class="chapter-badge" id="story-chapter">第1章 島々とワープの導き</div>
+          <div class="story-box" id="story-text">
+            全15島にはそれぞれ城・塔・村・洞窟のいずれかがあります。ワープゲートから6つのディメンションへ飛び、聖晶を集めよう！
+          </div>
+        </div>
+
+        <div class="dq-window">
+          <div class="side-title">
+            <span>🗺️ 群島ワールドマップ</span>
+            <span id="st-area" style="color:#38bdf8; font-size:0.68rem;">アルカディア本島</span>
+          </div>
+          <canvas id="minimap-canvas" width="250" height="175"></canvas>
+        </div>
+
+        <div class="dq-window">
+          <div class="side-title">⚔️ 装備・乗り物・聖晶</div>
+          <div class="equip-lines">
+            <div>職業: <span id="eq-job" style="color:#facc15; font-weight:800;">見習い勇者</span></div>
+            <div>武器: <span id="eq-weapon" style="color:#38bdf8;">木の剣</span></div>
+            <div>防具: <span id="eq-armor" style="color:#4ade80;">革の鎧</span></div>
+            <div>移動: <span id="eq-ride" style="color:#fde047;">徒歩</span> / 聖晶: <span id="eq-relic" style="color:#fb923c;">0/6</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dq-window message-window" id="msg-box">
+      バトルのターン進行バグ修正・エンカウント復活・城/村/塔/洞窟/エルフの村の外見別内装を実装済み！
+    </div>
+
+    <!-- スマホ＆PC両対応コントローラー -->
+    <div class="mobile-pad-bar">
+      <div class="dpad-grid">
+        <div></div>
+        <button class="pad-btn" onclick="moveHero(0,-1)" aria-label="上">↑</button>
+        <div></div>
+        <button class="pad-btn" onclick="moveHero(-1,0)" aria-label="左">←</button>
+        <button class="pad-btn" onclick="moveHero(0,1)" aria-label="下">↓</button>
+        <button class="pad-btn" onclick="moveHero(1,0)" aria-label="右">→</button>
+      </div>
+
+      <div class="controls-hint">
+        PC操作: <strong>↑↓←→ / WASD</strong> 移動・<strong>Space</strong> 話す/調べる・<strong>1〜4</strong> バトル<br>
+        スマホ操作: <strong>十字キー</strong> または <strong>マップタップ</strong> で移動、<strong>Aボタン</strong> で話す/調べる/採集
+      </div>
+
+      <div class="action-pad">
+        <button class="mini-btn" style="padding:8px 9px;" onclick="toggleDragonFlight()">🐉 竜騎乗</button>
+        <button class="mini-btn" style="padding:8px 9px;" onclick="openCraftModal()">⚒️ 工房</button>
+        <button class="a-btn" onclick="interactFrontOrNear()">A<br><span style="font-size:0.62rem;">話す/調べる</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. BGM & Web Audio SEエンジン
+    // ==========================================
+    let audioCtx = null;
+    let soundEnabled = true;
+    let bgmEnabled = true;
+    let bgmTimer = null;
+    let bgmStep = 0;
+
+    const BGM_NOTES = [
+      261.63, 329.63, 392.00, 523.25,
+      440.00, 392.00, 329.63, 293.66,
+      261.63, 329.63, 392.00, 493.88,
+      523.25, 0,      392.00, 329.63
+    ];
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function startSimpleBgmLoop() {
+      if (bgmTimer) clearInterval(bgmTimer);
+      bgmTimer = setInterval(() => {
+        if (!bgmEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        const freq = BGM_NOTES[bgmStep % BGM_NOTES.length];
+        bgmStep++;
+        if (!freq) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.025, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0005, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }, 280);
+    }
+
+    function toggleBgm() {
+      bgmEnabled = !bgmEnabled;
+      const btn = document.getElementById('bgm-toggle-btn');
+      if (btn) {
+        btn.textContent = bgmEnabled ? '🎵 BGM: ON' : '🎵 BGM: OFF';
+        btn.classList.toggle('muted', !bgmEnabled);
+      }
+      if (bgmEnabled) {
+        ensureAudioCtx();
+        startSimpleBgmLoop();
+      }
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById('se-toggle-btn');
+      if (btn) {
+        btn.textContent = soundEnabled ? '🔊 SE: ON' : '🔇 SE: OFF';
+        btn.classList.toggle('muted', !soundEnabled);
+      }
+      if (soundEnabled) {
+        ensureAudioCtx();
+        playSE('confirm');
+      }
+    }
+
+    function playTone(freq, duration, type = 'square', gainVal = 0.07, delay = 0, slideTo = null) {
+      if (!soundEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const start = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, start);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), start + duration);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(gainVal, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + duration + 0.02);
+    }
+
+    function playNoise(duration, gainVal = 0.11, delay = 0, highpassFreq = 400) {
+      if (!soundEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const len = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(highpassFreq, ctx.currentTime + delay);
+      const gain = ctx.createGain();
+      const start = ctx.currentTime + delay;
+      gain.gain.setValueAtTime(gainVal, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      src.start(start);
+    }
+
+    function playSE(kind) {
+      if (!soundEnabled) return;
+      switch (kind) {
+        case 'step': playTone(185, 0.04, 'triangle', 0.04, 0, 140); break;
+        case 'confirm': playTone(587.33, 0.06, 'square', 0.055, 0); playTone(880, 0.09, 'square', 0.055, 0.055); break;
+        case 'cancel': playTone(420, 0.07, 'square', 0.05, 0, 240); break;
+        case 'slash': playNoise(0.1, 0.13, 0, 900); playTone(620, 0.1, 'sawtooth', 0.065, 0, 150); break;
+        case 'magic':
+          playTone(440, 0.07, 'sine', 0.075, 0);
+          playTone(554.37, 0.07, 'sine', 0.075, 0.06);
+          playTone(659.25, 0.07, 'sine', 0.075, 0.12);
+          playTone(880, 0.15, 'triangle', 0.085, 0.18);
+          break;
+        case 'heal':
+          playTone(523.25, 0.08, 'triangle', 0.065, 0);
+          playTone(659.25, 0.08, 'triangle', 0.065, 0.08);
+          playTone(783.99, 0.08, 'triangle', 0.065, 0.16);
+          playTone(1046.5, 0.16, 'triangle', 0.075, 0.24);
+          break;
+        case 'hit': playNoise(0.13, 0.14, 0, 180); playTone(135, 0.13, 'sawtooth', 0.075, 0, 55); break;
+        case 'victory':
+          playTone(523.25, 0.1, 'square', 0.065, 0);
+          playTone(659.25, 0.1, 'square', 0.065, 0.1);
+          playTone(783.99, 0.1, 'square', 0.065, 0.2);
+          playTone(1046.5, 0.25, 'square', 0.075, 0.3);
+          break;
+        case 'levelup':
+          [523.25, 587.33, 659.25, 783.99, 1046.5].forEach((f, idx) => playTone(f, 0.09, 'square', 0.065, idx * 0.08));
+          break;
+        case 'forge':
+          playNoise(0.08, 0.13, 0, 1200);
+          playTone(1174.66, 0.15, 'triangle', 0.095, 0.01, 987.77);
+          playNoise(0.09, 0.15, 0.15, 1300);
+          playTone(1318.51, 0.2, 'triangle', 0.1, 0.16, 1046.5);
+          break;
+        case 'gather':
+          playTone(783.99, 0.06, 'sine', 0.07, 0);
+          playTone(1174.66, 0.1, 'sine', 0.08, 0.06);
+          break;
+        case 'slot': playTone(330, 0.05, 'square', 0.05, 0); playTone(440, 0.05, 'square', 0.05, 0.05); break;
+        case 'jackpot':
+          [659.25, 783.99, 987.77, 1318.51].forEach((f, idx) => playTone(f, 0.12, 'square', 0.08, idx * 0.085));
+          break;
+      }
+    }
+
+    // ==========================================
+    // 2. マップ定義（全15島に城・塔・村・洞窟＋施設ごとの専用内装）
+    // ==========================================
+    const canvas = document.getElementById('field-canvas');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap-canvas');
+    const miniCtx = miniCanvas.getContext('2d');
+    const battleCanvas = document.getElementById('battle-canvas');
+    const bCtx = battleCanvas.getContext('2d');
+    const msgBox = document.getElementById('msg-box');
+
+    const SAVE_KEY = 'arcadia_rpg_save_v8';
+    const TILE = 32;
+    const SPARKLE_RESPAWN_MS = 20 * 60 * 1000;
+
+    const WORLD_W = 280;
+    const WORLD_H = 200;
+    let WORLD_MAP = [];
+
+    const ISLANDS = [
+      { id: 'arcadia', name: 'アルカディア本島', season: '緑芽の島', cx: 60, cy: 56, rx: 25, ry: 19, base: 0, landmark: { kind: 'castle', title: 'アルカディア城', tile: 3, dx: -2, dy: -2 }, mats: ['wood', 'leather', 'copper'] },
+      { id: 'elf_isle', name: '精霊の孤島', season: '神秘の翠島', cx: 138, cy: 32, rx: 14, ry: 12, base: 0, landmark: { kind: 'elf', title: 'エルフの村', tile: 32, dx: 0, dy: 0 }, mats: ['wood', 'crystal_ore', 'orichalcum'] },
+      { id: 'snow_main', name: '白銀の氷原島', season: '冬・氷雪', cx: 196, cy: 48, rx: 26, ry: 20, base: 17, landmark: { kind: 'cave', title: '氷結の洞窟', tile: 38, dx: -3, dy: -2 }, mats: ['crystal_ore', 'dragon_scale', 'ice_gem'] },
+      { id: 'desert_main', name: '黄金の砂漠島', season: '夏・灼熱砂漠', cx: 56, cy: 144, rx: 25, ry: 18, base: 18, landmark: { kind: 'tower', title: '砂塵の監視塔', tile: 35, dx: 2, dy: -2 }, mats: ['copper', 'gold_ore', 'sun_sand'] },
+      { id: 'se_arch', name: '太陽の群島', season: '夏・常夏', cx: 214, cy: 146, rx: 27, ry: 21, base: 0, landmark: { kind: 'castle', title: '太陽の城塞', tile: 3, dx: -2, dy: -2 }, mats: ['gold_ore', 'dragon_scale', 'orichalcum'] },
+
+      { id: 'spring_sakura', name: '桜舞う春風の島', season: '春・桜花', cx: 108, cy: 62, rx: 15, ry: 12, base: 20, landmark: { kind: 'village', title: '春風の桜村', tile: 34, dx: 0, dy: -2 }, mats: ['wood', 'spring_herb', 'leather'] },
+      { id: 'spring_clover', name: '若草の丘の島', season: '春・新緑', cx: 34, cy: 96, rx: 14, ry: 11, base: 20, landmark: { kind: 'cave', title: '若草の鍾乳洞', tile: 38, dx: 0, dy: -1 }, mats: ['spring_herb', 'copper', 'wood'] },
+      { id: 'summer_lagoon', name: 'エメラルド入江島', season: '夏・珊瑚礁', cx: 152, cy: 106, rx: 16, ry: 13, base: 18, landmark: { kind: 'village', title: '入江の海辺村', tile: 34, dx: 0, dy: -1 }, mats: ['sun_sand', 'gold_ore', 'copper'] },
+      { id: 'summer_sol', name: '陽炎の灯台島', season: '夏・真夏', cx: 246, cy: 96, rx: 15, ry: 12, base: 18, landmark: { kind: 'tower', title: '真夏の灯台塔', tile: 35, dx: 0, dy: -2 }, mats: ['sun_sand', 'gold_ore', 'iron'] },
+      { id: 'autumn_maple', name: '紅葉舞う錦秋の島', season: '秋・紅葉', cx: 102, cy: 152, rx: 17, ry: 13, base: 19, landmark: { kind: 'village', title: '紅葉の錦秋里', tile: 36, dx: 0, dy: -2 }, mats: ['autumn_amber', 'wood', 'iron'] },
+      { id: 'autumn_moon', name: '月見すすきの島', season: '秋・晩秋', cx: 168, cy: 164, rx: 15, ry: 12, base: 19, landmark: { kind: 'tower', title: '月見の望楼塔', tile: 37, dx: 0, dy: -1 }, mats: ['autumn_amber', 'leather', 'crystal_ore'] },
+      { id: 'winter_frost', name: '樹氷のクリスタル島', season: '冬・樹氷', cx: 166, cy: 26, rx: 15, ry: 11, base: 17, landmark: { kind: 'tower', title: '氷晶の白銀塔', tile: 37, dx: 0, dy: -2 }, mats: ['ice_gem', 'crystal_ore', 'orichalcum'] },
+      { id: 'winter_aurora', name: 'オーロラ氷峰島', season: '冬・極寒', cx: 242, cy: 36, rx: 16, ry: 13, base: 17, landmark: { kind: 'cave', title: 'オーロラ氷穴', tile: 38, dx: 0, dy: -1 }, mats: ['ice_gem', 'dragon_scale', 'abyss_core'] },
+      { id: 'four_sanctum', name: '四季調律の秘島', season: '四季巡礼', cx: 128, cy: 112, rx: 13, ry: 11, base: 20, landmark: { kind: 'village', title: '四季調律の里', tile: 34, dx: 0, dy: 0 }, mats: ['spring_herb', 'sun_sand', 'autumn_amber', 'ice_gem'] },
+      { id: 'abyss_islet', name: '黒曜の絶海島', season: '黄昏の孤島', cx: 248, cy: 168, rx: 14, ry: 11, base: 19, landmark: { kind: 'cave', title: '黒曜の深淵洞', tile: 38, dx: 0, dy: -1 }, mats: ['abyss_core', 'orichalcum', 'dragon_scale'] }
+    ];
+
+    const DIMENSIONS = [
+      { id: 'forest', name: '森ディメンション', desc: '古木の精霊が宿る緑の次元', bossKey: 'b_forest', mats: ['wood', 'spring_herb', 'leather'] },
+      { id: 'desert', name: '砂漠ディメンション', desc: '黄金の流砂と灼熱の次元', bossKey: 'b_desert', mats: ['copper', 'gold_ore', 'sun_sand'] },
+      { id: 'snow', name: '雪原ディメンション', desc: '氷晶の吹雪が舞う白銀の次元', bossKey: 'b_snow', mats: ['crystal_ore', 'dragon_scale', 'ice_gem'] },
+      { id: 'cave', name: '洞窟ディメンション', desc: '鉱脈と地底湖が広がる深淵の次元', bossKey: 'b_cave', mats: ['iron', 'copper', 'crystal_ore'] },
+      { id: 'sky', name: '天空ディメンション', desc: '雲海の上に浮かぶ星界の次元', bossKey: 'b_sky', mats: ['orichalcum', 'gold_ore', 'autumn_amber'] },
+      { id: 'hell', name: '地獄ディメンション', desc: '業火と溶岩が渦巻く魔界の次元', bossKey: 'b_hell', mats: ['abyss_core', 'dragon_scale', 'sun_sand'] }
+    ];
+
+    let activeDimension = null;
+    let DIMENSION_MAP = [];
+    let INTERIOR_MAP = [];
+    let activeInteriorMeta = null;
+
+    const WARP_GATES = [
+      { x: 70, y: 54, label: 'アルカディアのワープゲート' },
+      { x: 194, y: 46, label: '氷原島のワープゲート' },
+      { x: 56, y: 142, label: '砂漠島のワープゲート' },
+      { x: 214, y: 144, label: '太陽群島のワープゲート' },
+      { x: 128, y: 110, label: '四季秘島のワープゲート' }
+    ];
+
+    const ELF_VILLAGE_POS = { x: 138, y: 32 };
+
+    // 施設の種類ごとに全く異なる内装マップを生成
+    // 40: 城の大理石床, 41: 村の木目床, 42: 塔の天空石畳, 43: 洞窟の発光クリスタル, 44: エルフの精霊苔床
+    function buildInteriorMap(kind, title) {
+      let floorTile = 40;
+      if (kind === 'village') floorTile = 41;
+      else if (kind === 'tower') floorTile = 42;
+      else if (kind === 'cave') floorTile = 39;
+      else if (kind === 'elf') floorTile = 44;
+
+      const m = Array.from({ length: 14 }, (_, r) =>
+        Array.from({ length: 18 }, (_, c) => (r === 0 || r === 13 || c === 0 || c === 17 ? 11 : floorTile))
+      );
+      m[12][8] = 12; m[12][9] = 12; // 出口
+
+      if (kind === 'castle') {
+        for (let r = 3; r <= 11; r++) { m[r][8] = 6; m[r][9] = 6; } // 王座への赤絨毯
+        m[1][8] = 15; // 王様
+        m[4][4] = 13; // 宿屋
+        m[4][13] = 14; // 道具屋
+        m[7][4] = 19; // 工房
+        m[7][13] = 20; // クエスト
+        m[1][15] = 16; // 宝箱
+      } else if (kind === 'elf') {
+        // 精霊の村：光る花と長老・宝箱
+        m[2][8] = 15;
+        m[4][4] = 44; m[4][5] = 25;
+        m[4][12] = 25; m[4][13] = 44;
+        m[8][6] = 25; m[8][11] = 25;
+        m[2][15] = 16;
+      } else if (kind === 'tower') {
+        // 塔：中央の魔法陣・星見の床と宝箱・キラキラ
+        m[6][8] = 42; m[6][9] = 42; m[7][8] = 42; m[7][9] = 42;
+        m[2][8] = 15; // 観測士
+        m[3][3] = 16;
+        m[3][14] = 16;
+        m[9][4] = 25;
+        m[9][13] = 25;
+      } else if (kind === 'cave') {
+        // 洞窟：発光クリスタル鉱脈・探検家・宝箱
+        m[2][8] = 15;
+        m[3][3] = 43; m[3][4] = 25;
+        m[3][13] = 25; m[3][14] = 43;
+        m[8][3] = 16;
+        m[8][14] = 43; m[9][13] = 25;
+      } else {
+        // 季節の村：木目床＋暖かみのある村の施設
+        m[3][8] = 15; // 村長
+        m[5][4] = 13; // 宿屋
+        m[5][13] = 14; // 道具屋
+        m[8][4] = 25;
+        m[8][13] = 25;
+        m[2][15] = 16;
+      }
+      return { map: m, kind, title };
+    }
+
+    const JOBS = {
+      hero: {
+        id: 'hero', name: '見習い勇者', atkMul: 1.05, defMul: 1.05, mpMul: 1.05,
+        color: '#2563eb', cape: '#dc2626', desc: '攻守と魔法のバランスが取れた王道の職業',
+        skills: [
+          { id: 'attack', label: 'たたかう', mp: 0 },
+          { id: 'slash', label: '烈風斬 (MP4)', mp: 4 },
+          { id: 'mera', label: '爆炎メラ (MP4)', mp: 4 },
+          { id: 'hoimi', label: '聖光ホイミ (MP4)', mp: 4 }
+        ]
+      },
+      battlemaster: {
+        id: 'battlemaster', name: 'バトルマスター', atkMul: 1.45, defMul: 0.95, mpMul: 0.8,
+        color: '#b91c1c', cape: '#f59e0b', desc: '圧倒的な攻撃力で敵を粉砕する前衛アタッカー',
+        skills: [
+          { id: 'attack', label: 'たたかう', mp: 0 },
+          { id: 'gigabreak', label: '天下無双斬 (MP7)', mp: 7 },
+          { id: 'focus', label: '龍気ため (MP0)', mp: 0 },
+          { id: 'run', label: 'にげる', mp: 0 }
+        ]
+      },
+      sage: {
+        id: 'sage', name: '賢者', atkMul: 0.9, defMul: 1.0, mpMul: 1.7,
+        color: '#6d28d9', cape: '#38bdf8', desc: '莫大なMPから極大魔法と全体回復を放つ大魔導職',
+        skills: [
+          { id: 'attack', label: '杖で打つ', mp: 0 },
+          { id: 'merazoma', label: '極炎メラゾーマ (MP8)', mp: 8 },
+          { id: 'behomar', label: '全体ベホマラー (MP7)', mp: 7 },
+          { id: 'run', label: 'にげる', mp: 0 }
+        ]
+      },
+      paladin: {
+        id: 'paladin', name: 'パラディン', atkMul: 1.1, defMul: 1.55, mpMul: 1.2,
+        color: '#eab308', cape: '#f8fafc', desc: '鉄壁の守りと味方全体を守る光の騎士',
+        skills: [
+          { id: 'attack', label: '聖槍突き', mp: 0 },
+          { id: 'holyshield', label: '聖光の守り (MP5)', mp: 5 },
+          { id: 'hoimi', label: '聖光ホイミ (MP4)', mp: 4 },
+          { id: 'run', label: 'にげる', mp: 0 }
+        ]
+      }
+    };
+
+    const RECRUITABLE_ALLIES = {
+      seria: {
+        id: 'seria', name: 'セリア', role: '星詠みの魔導士', hair: '#f472b6', outfit: '#7e22ce', cape: '#c084fc',
+        lv: 2, hp: 44, maxHp: 44, mp: 32, maxMp: 32, atk: 14, def: 7,
+        skills: [
+          { id: 'attack', label: '魔杖撃', mp: 0 },
+          { id: 'mera', label: '紅蓮メラ (MP4)', mp: 4 },
+          { id: 'behomar', label: '癒しの風 (MP6)', mp: 6 },
+          { id: 'run', label: 'にげる', mp: 0 }
+        ]
+      },
+      gald: {
+        id: 'gald', name: 'ガルド', role: '黒鉄の重戦士', hair: '#78350f', outfit: '#334155', cape: '#ea580c',
+        lv: 5, hp: 85, maxHp: 85, mp: 18, maxMp: 18, atk: 26, def: 16,
+        skills: [
+          { id: 'attack', label: '大斧斬り', mp: 0 },
+          { id: 'gigabreak', label: '烈火砕き (MP6)', mp: 6 },
+          { id: 'focus', label: '気合ため (MP0)', mp: 0 },
+          { id: 'run', label: 'にげる', mp: 0 }
+        ]
+      }
+    };
+
+    const MATERIALS_INFO = {
+      wood: { name: '木', icon: '🪵' },
+      leather: { name: '革', icon: '🧶' },
+      copper: { name: '銅', icon: '🟠' },
+      iron: { name: '鉄', icon: '🪨' },
+      gold_ore: { name: '金', icon: '🥇' },
+      crystal_ore: { name: '魔晶石', icon: '🔮' },
+      dragon_scale: { name: '竜のウロコ', icon: '🐉' },
+      orichalcum: { name: 'オリハルコン', icon: '✨' },
+      abyss_core: { name: '深淵の核', icon: '🌑' },
+      spring_herb: { name: '春桜草', icon: '🌸' },
+      sun_sand: { name: '灼熱砂晶', icon: '☀️' },
+      autumn_amber: { name: '紅葉琥珀', icon: '🍁' },
+      ice_gem: { name: '氷華結晶', icon: '❄️' }
+    };
+
+    const CRAFT_RECIPES = [
+      { id: 'w_wood', slot: 'weapon', name: '🪵 木の剣', atk: 10, mats: { wood: 3 } },
+      { id: 'w_copper', slot: 'weapon', name: '🟠 銅の剣', atk: 20, mats: { copper: 3, wood: 1 } },
+      { id: 'w_iron', slot: 'weapon', name: '🪨 鉄の大剣', atk: 35, mats: { iron: 4, leather: 2 } },
+      { id: 'w_gold', slot: 'weapon', name: '🥇 金の剣', atk: 55, mats: { gold_ore: 3, iron: 2 } },
+      { id: 'w_dragon', slot: 'weapon', name: '🐉 竜鱗の剣', atk: 82, mats: { dragon_scale: 3, crystal_ore: 2 } },
+      { id: 'w_ori', slot: 'weapon', name: '✨ オリハルコン剣', atk: 120, mats: { orichalcum: 3, gold_ore: 2 } },
+      { id: 'w_abyss', slot: 'weapon', name: '🌑 深淵の剣', atk: 165, mats: { abyss_core: 3, dragon_scale: 2 } },
+
+      { id: 'a_leather', slot: 'armor', name: '🧶 革の鎧', def: 9, mats: { leather: 3, wood: 1 } },
+      { id: 'a_copper', slot: 'armor', name: '🟠 銅の鎧', def: 18, mats: { copper: 3, leather: 2 } },
+      { id: 'a_iron', slot: 'armor', name: '🪨 鉄の鎧', def: 32, mats: { iron: 4, copper: 2 } },
+      { id: 'a_gold', slot: 'armor', name: '🥇 金の鎧', def: 50, mats: { gold_ore: 3, iron: 2 } },
+      { id: 'a_dragon', slot: 'armor', name: '🐉 竜鱗の鎧', def: 74, mats: { dragon_scale: 3, crystal_ore: 2 } },
+      { id: 'a_ori', slot: 'armor', name: '✨ オリハルコン鎧', def: 105, mats: { orichalcum: 3, gold_ore: 2 } },
+      { id: 'a_abyss', slot: 'armor', name: '🌑 深淵の鎧', def: 145, mats: { abyss_core: 3, dragon_scale: 2 } }
+    ];
+
+    const MONSTERS = [
+      { id: 'm_treant', name: 'コダマトレント', c1: '#22c55e', c2: '#14532d', hp: 20, atk: 7, def: 2, exp: 12, gold: 18, dim: 'forest', drop: 'wood' },
+      { id: 'm_wolf', name: '森影のフェンリル仔', c1: '#4ade80', c2: '#166534', hp: 28, atk: 10, def: 3, exp: 16, gold: 24, dim: 'forest', drop: 'spring_herb' },
+      { id: 'm_sandworm', name: 'デューンワイバーン', c1: '#eab308', c2: '#854d0e', hp: 52, atk: 17, def: 6, exp: 30, gold: 45, dim: 'desert', drop: 'sun_sand' },
+      { id: 'm_scarab', name: '黄金スカラベ', c1: '#facc15', c2: '#713f12', hp: 64, atk: 21, def: 9, exp: 38, gold: 58, dim: 'desert', drop: 'gold_ore' },
+      { id: 'm_yeti', name: 'ブリザードイエティ', c1: '#e0f2fe', c2: '#0284c7', hp: 95, atk: 28, def: 13, exp: 65, gold: 90, dim: 'snow', drop: 'ice_gem' },
+      { id: 'm_ice_dragon', name: '霜降りの氷竜', c1: '#7dd3fc', c2: '#1e3a8a', hp: 118, atk: 34, def: 16, exp: 85, gold: 120, dim: 'snow', drop: 'dragon_scale' },
+      { id: 'm_golem_ore', name: '炭鉱鉄ゴーレム', c1: '#94a3b8', c2: '#334155', hp: 145, atk: 42, def: 20, exp: 115, gold: 160, dim: 'cave', drop: 'iron' },
+      { id: 'm_bat_lord', name: '鍾乳洞の吸血鬼', c1: '#c084fc', c2: '#3b0764', hp: 168, atk: 48, def: 22, exp: 140, gold: 195, dim: 'cave', drop: 'crystal_ore' },
+      { id: 'm_seraph', name: '天界のガーディアン', c1: '#fef08a', c2: '#ca8a04', hp: 210, atk: 58, def: 26, exp: 190, gold: 270, dim: 'sky', drop: 'autumn_amber' },
+      { id: 'm_sky_griffon', name: '雷鳴グリフォン', c1: '#38bdf8', c2: '#0f172a', hp: 240, atk: 65, def: 29, exp: 230, gold: 320, dim: 'sky', drop: 'orichalcum' },
+      { id: 'm_hell_hound', name: '業火のケルベロス', c1: '#ef4444', c2: '#7f1d1d', hp: 295, atk: 76, def: 34, exp: 300, gold: 420, dim: 'hell', drop: 'abyss_core' },
+      { id: 'm_ifrit', name: '煉獄イフリート', c1: '#f97316', c2: '#450a0a', hp: 350, atk: 86, def: 38, exp: 380, gold: 540, dim: 'hell', drop: 'dragon_scale' }
+    ];
+
+    const BOSSES = {
+      b_forest: { id: 'b_forest', name: '【森の次元主】古樹神シルヴァン', c1: '#16a34a', c2: '#14532d', hp: 150, atk: 24, def: 10, exp: 140, gold: 240, isBoss: true, relic: '森の聖晶', drop: 'spring_herb' },
+      b_desert: { id: 'b_desert', name: '【砂漠の次元主】太陽王ラー・バアル', c1: '#facc15', c2: '#78350f', hp: 240, atk: 34, def: 15, exp: 240, gold: 390, isBoss: true, relic: '砂漠の聖晶', drop: 'sun_sand' },
+      b_snow: { id: 'b_snow', name: '【雪原の次元主】白銀竜ニーズヘッグ', c1: '#e0f2fe', c2: '#0369a1', hp: 360, atk: 46, def: 21, exp: 380, gold: 600, isBoss: true, relic: '雪原の聖晶', drop: 'ice_gem' },
+      b_cave: { id: 'b_cave', name: '【洞窟の次元主】地底魔導バジリスク', c1: '#a855f7', c2: '#3b0764', hp: 500, atk: 58, def: 26, exp: 550, gold: 880, isBoss: true, relic: '洞窟の聖晶', drop: 'orichalcum' },
+      b_sky: { id: 'b_sky', name: '【天空の次元主】星神アルテミス', c1: '#fde047', c2: '#1d4ed8', hp: 700, atk: 72, def: 32, exp: 820, gold: 1350, isBoss: true, relic: '天空の聖晶', drop: 'autumn_amber' },
+      b_hell: { id: 'b_hell', name: '【地獄の次元主】魔王ルシファー', c1: '#dc2626', c2: '#090d16', hp: 980, atk: 88, def: 38, exp: 1400, gold: 2400, isBoss: true, relic: '地獄の聖晶', drop: 'abyss_core' },
+      secret: { id: 'secret', name: '【裏ボス】虚空神アザゼル', c1: '#e879f9', c2: '#1e1b4b', hp: 1950, atk: 118, def: 48, exp: 5000, gold: 10000, isBoss: true, isSecret: true, drop: 'abyss_core' }
+    };
+
+    const QUEST_LIST = [
+      { id: 'q_slime', title: '【メイン道標】魔物討伐 3体', desc: '魔物を合計 3体 討伐する', goal: 3, type: 'kills', rewardGold: 180, rewardMat: { id: 'copper', count: 3 }, rewardText: '180G ＋ 銅×3' },
+      { id: 'q_gather', title: '【サブ依頼】きらめく採集 4回', desc: '光るスポットで素材を 4回 採集する', goal: 4, type: 'gathers', rewardGold: 260, rewardMat: { id: 'iron', count: 3 }, rewardText: '260G ＋ 鉄×3' },
+      { id: 'q_craft', title: '【サブ依頼】装備作成 1回', desc: '工房で装備を 1回 作る', goal: 1, type: 'crafts', rewardGold: 350, rewardMat: { id: 'gold_ore', count: 2 }, rewardText: '350G ＋ 金×2' },
+      { id: 'q_relic3', title: '【メイン物語】聖晶 3個 解放', desc: '次元聖晶を 3個 集める', goal: 3, type: 'relics', rewardGold: 800, rewardMat: { id: 'dragon_scale', count: 2 }, rewardText: '800G ＋ 竜のウロコ×2' },
+      { id: 'q_relic6', title: '【メイン物語】六次元聖晶コンプリート', desc: '6つの次元聖晶をすべて集める', goal: 6, type: 'relics', rewardGold: 2000, rewardMat: { id: 'orichalcum', count: 3 }, rewardText: '2000G ＋ オリハルコン×3' }
+    ];
+
+    const ARENA_RANKS = [
+      { rank: 'Fランク', title: '駆け出し杯', enemy: { id: 'ar_f', name: '【闘技場】ブロンズナイト', c1: '#ea580c', c2: '#431407', hp: 85, atk: 15, def: 7, exp: 65, gold: 160, isBoss: true }, mat: { id: 'copper', count: 3 } },
+      { rank: 'Bランク', title: '黄金杯', enemy: { id: 'ar_b', name: '【闘技場】ゴールデンワイバーン', c1: '#facc15', c2: '#713f12', hp: 420, atk: 55, def: 25, exp: 600, gold: 1300, isBoss: true }, mat: { id: 'gold_ore', count: 3 } },
+      { rank: 'Sランク', title: '次元王者戦', enemy: { id: 'ar_s', name: '【闘技場王者】アストラル剣聖', c1: '#38bdf8', c2: '#312e81', hp: 820, atk: 84, def: 36, exp: 1600, gold: 3800, isBoss: true }, mat: { id: 'orichalcum', count: 3 } }
+    ];
+
+    function buildIslandWorldMap() {
+      const m = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(2));
+
+      for (const isl of ISLANDS) {
+        for (let y = Math.max(2, isl.cy - isl.ry - 4); y < Math.min(WORLD_H - 2, isl.cy + isl.ry + 5); y++) {
+          for (let x = Math.max(2, isl.cx - isl.rx - 4); x < Math.min(WORLD_W - 2, isl.cx + isl.rx + 5); x++) {
+            const dx = (x - isl.cx) / isl.rx;
+            const dy = (y - isl.cy) / isl.ry;
+            const angle = Math.atan2(dy, dx);
+            const wave = 0.15 * Math.sin(angle * 5 + isl.cx * 0.2) + 0.09 * Math.cos(angle * 3 - isl.cy * 0.2);
+            if (dx * dx + dy * dy <= (1.0 + wave) ** 2) {
+              m[y][x] = isl.base;
+            }
+          }
+        }
+      }
+
+      for (const isl of ISLANDS) {
+        for (let k = 0; k < 2; k++) {
+          const cx = isl.cx + (k === 0 ? -4 : 4);
+          const cy = isl.cy + (k === 0 ? -3 : 3);
+          for (let dy = -5; dy <= 5; dy++) {
+            for (let dx = -6; dx <= 6; dx++) {
+              const tx = cx + dx;
+              const ty = cy + dy;
+              if (ty < 1 || ty >= WORLD_H - 1 || tx < 1 || tx >= WORLD_W - 1) continue;
+              if (m[ty][tx] !== 2) {
+                const dist = Math.hypot(dx * 0.9, dy * 1.05);
+                const prand = ((tx * 73 + ty * 139) % 100) / 100;
+                if (dist < 5.6 && prand < Math.max(0.18, 0.78 - dist * 0.12)) {
+                  m[ty][tx] = 1;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const ex = ELF_VILLAGE_POS.x;
+      const ey = ELF_VILLAGE_POS.y;
+      for (let dy = -3; dy <= 3; dy++) {
+        for (let dx = -3; dx <= 3; dx++) {
+          const rx = ex + dx;
+          const ry = ey + dy;
+          if (Math.abs(dx) === 3 || Math.abs(dy) === 3 || (Math.abs(dx) === 2 && Math.abs(dy) === 2)) {
+            m[ry][rx] = 31;
+          } else {
+            m[ry][rx] = 0;
+          }
+        }
+      }
+
+      for (const isl of ISLANDS) {
+        const lx = isl.cx + isl.landmark.dx;
+        const ly = isl.cy + isl.landmark.dy;
+        if (ly > 1 && ly < WORLD_H - 1 && lx > 1 && lx < WORLD_W - 1) {
+          m[ly][lx] = isl.landmark.tile;
+        }
+      }
+
+      m[58][72] = 23;
+      m[52][52] = 21;
+      m[64][52] = 22;
+      m[166][248] = 30;
+
+      for (const wg of WARP_GATES) {
+        m[wg.y][wg.x] = 33;
+      }
+
+      for (const isl of ISLANDS) {
+        const spots = [
+          [isl.cx - 5, isl.cy + 4],
+          [isl.cx + 6, isl.cy - 4]
+        ];
+        for (const [gx, gy] of spots) {
+          if (gy > 1 && gy < WORLD_H - 1 && gx > 1 && gx < WORLD_W - 1) {
+            const cur = m[gy][gx];
+            if (cur !== 2 && cur !== 31 && !isEntranceTile(cur)) {
+              m[gy][gx] = 25;
+            }
+          }
+        }
+      }
+
+      return m;
+    }
+
+    function isEntranceTile(t) {
+      return t === 3 || t === 32 || t === 34 || t === 35 || t === 36 || t === 37 || t === 38;
+    }
+
+    function getLandmarkMetaByTile(tile, x, y) {
+      for (const isl of ISLANDS) {
+        const lx = isl.cx + isl.landmark.dx;
+        const ly = isl.cy + isl.landmark.dy;
+        if (lx === x && ly === y && isl.landmark.tile === tile) {
+          return { kind: isl.landmark.kind, title: isl.landmark.title };
+        }
+      }
+      if (tile === 3) return { kind: 'castle', title: 'アルカディア城' };
+      if (tile === 32) return { kind: 'elf', title: 'エルフの村' };
+      if (tile === 34) return { kind: 'village', title: '春風の村' };
+      if (tile === 35) return { kind: 'tower', title: '陽炎の塔' };
+      if (tile === 36) return { kind: 'village', title: '紅葉の里' };
+      if (tile === 37) return { kind: 'tower', title: '氷晶の塔' };
+      if (tile === 38) return { kind: 'cave', title: '深淵の洞窟' };
+      return null;
+    }
+
+    function createDimensionMap() {
+      const m = Array.from({ length: 16 }, (_, r) =>
+        Array.from({ length: 22 }, (_, c) => (r === 0 || r === 15 || c === 0 || c === 21 ? 11 : 10))
+      );
+      m[14][11] = 12;
+      m[3][18] = 16;
+      m[5][5] = 25;
+      m[10][16] = 25;
+      m[2][11] = 26;
+      return m;
+    }
+
+    // ==========================================
+    // 3. 1島に約1人の旅NPC ＋ さすらいの旅人
+    // ==========================================
+    const NPC_DIALOGUES = [
+      '「この島には城・塔・村・洞窟のどれかがあるんだ。中に入って宝箱やキラキラを探してみよう！」',
+      '「6つの次元聖晶をすべて集めると、南東の絶海にある祭壇の扉が開くらしい……」',
+      '「森の『木』のタイルは普通に通り抜けられるよ！ 道を塞がれないから探索しやすいね。」',
+      '「エルフの村は険しい岩山に囲まれている。空飛ぶドラゴンに乗れば上空から降り立てるさ！」',
+      '「ワープゲート（WARP）からは森・砂漠・雪原・洞窟・天空・地獄の6ディメンションへ飛べるんだ。」',
+      '「キラキラ光る採集スポットは一度取っても20分で復活する。見つけたら忘れずに拾っておこう！」',
+      '「城の転職神官ルナに話しかけると、バトルマスター・賢者・パラディンへ転職できるよ。」',
+      '「話しかけたいときは移動キーではなく Aボタン（または Space）を押すんだ！」'
+    ];
+
+    let wanderingNpcs = [];
+    let wanderingTraveler = null;
+    let sceneNpcs = [];
+
+    function initIslandNpcs() {
+      wanderingNpcs = [];
+      const colors = [
+        ['#f472b6', '#2563eb', '#fde047'],
+        ['#38bdf8', '#15803d', '#fb923c'],
+        ['#facc15', '#7e22ce', '#f8fafc'],
+        ['#fb7185', '#b45309', '#4ade80'],
+        ['#c084fc', '#0284c7', '#facc15']
+      ];
+
+      ISLANDS.forEach((isl, idx) => {
+        let nx = isl.cx + 2;
+        let ny = isl.cy + 2;
+        for (let tries = 0; tries < 25; tries++) {
+          const tx = isl.cx + Math.floor((Math.random() * 2 - 1) * (isl.rx * 0.55));
+          const ty = isl.cy + Math.floor((Math.random() * 2 - 1) * (isl.ry * 0.55));
+          if (ty > 1 && ty < WORLD_H - 1 && tx > 1 && tx < WORLD_W - 1) {
+            const t = WORLD_MAP[ty][tx];
+            if (t === 0 || t === 1 || t === 17 || t === 18 || t === 19 || t === 20) {
+              nx = tx; ny = ty; break;
+            }
+          }
+        }
+        const pal = colors[idx % colors.length];
+        wanderingNpcs.push({
+          id: `npc_isl_${idx + 1}`,
+          name: `旅人（${isl.name}）`,
+          islandName: isl.name,
+          x: nx, y: ny,
+          hair: pal[0], outfit: pal[1], cape: pal[2],
+          line: NPC_DIALOGUES[idx % NPC_DIALOGUES.length],
+          moveCooldown: 18 + (idx % 12)
+        });
+      });
+
+      wanderingTraveler = {
+        id: 'wandering_traveler',
+        name: 'さすらいの旅人ゼノン',
+        x: 64,
+        y: 58,
+        hair: '#fde047',
+        outfit: '#0f766e',
+        cape: '#f43f5e',
+        moveCooldown: 12,
+        gifted: false
+      };
+    }
+
+    function stepWanderingActors() {
+      if (!state || state.scene !== 'world' || mode !== 'field') return;
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+
+      for (const npc of wanderingNpcs) {
+        npc.moveCooldown--;
+        if (npc.moveCooldown > 0) continue;
+        npc.moveCooldown = 16 + Math.floor(Math.random() * 18);
+        const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
+        const nx = npc.x + dx;
+        const ny = npc.y + dy;
+        if (nx === state.x && ny === state.y) continue;
+        if (ny > 1 && ny < WORLD_H - 1 && nx > 1 && nx < WORLD_W - 1) {
+          const t = WORLD_MAP[ny][nx];
+          if (t === 0 || t === 1 || t === 17 || t === 18 || t === 19 || t === 20) {
+            npc.x = nx; npc.y = ny;
+          }
+        }
+      }
+
+      if (wanderingTraveler) {
+        wanderingTraveler.moveCooldown--;
+        if (wanderingTraveler.moveCooldown <= 0) {
+          wanderingTraveler.moveCooldown = 12 + Math.floor(Math.random() * 10);
+          const [dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
+          const nx = wanderingTraveler.x + dx;
+          const ny = wanderingTraveler.y + dy;
+          if ((nx !== state.x || ny !== state.y) && ny > 1 && ny < WORLD_H - 1 && nx > 1 && nx < WORLD_W - 1) {
+            const t = WORLD_MAP[ny][nx];
+            if (t !== 2 && t !== 31) {
+              wanderingTraveler.x = nx; wanderingTraveler.y = ny;
+            }
+          }
+        }
+      }
+    }
+
+    function spawnSceneNpcs() {
+      if (!state) return;
+      sceneNpcs = [];
+      if (state.scene === 'interior' && activeInteriorMeta) {
+        if (activeInteriorMeta.kind === 'castle') {
+          sceneNpcs.push({
+            id: 'priest_castle', name: '転職神官ルナ', kind: 'priest', x: 6, y: 2,
+            hair: '#e2e8f0', outfit: '#6d28d9', cape: '#fde047'
+          });
+          if (!state.recruited.seria) {
+            sceneNpcs.push({
+              id: 'recruit_seria', name: '魔導士セリア', kind: 'recruit', allyId: 'seria', x: 11, y: 5,
+              hair: '#f472b6', outfit: '#7e22ce', cape: '#c084fc'
+            });
+          }
+          if (!state.recruited.gald) {
+            sceneNpcs.push({
+              id: 'recruit_gald', name: '重戦士ガルド', kind: 'recruit', allyId: 'gald', x: 12, y: 7,
+              hair: '#78350f', outfit: '#334155', cape: '#ea580c'
+            });
+          }
+        }
+      }
+    }
+
+    // ==========================================
+    // 4. 対話・ストーリーモーダル
+    // ==========================================
+    function openStoryDialogue(speaker, bodyText, choices = []) {
+      if (!state) return;
+      playSE('confirm');
+      mode = 'modal';
+      document.getElementById('modal-title').textContent = `💬 対話：${speaker}`;
+      document.getElementById('modal-extra').innerHTML = `
+        <div class="dialogue-box">
+          <div class="dialogue-speaker">${speaker}</div>
+          <div>${bodyText}</div>
+        </div>
+      `;
+      document.getElementById('modal-list').innerHTML = choices.map((ch, idx) => `
+        <button class="cmd-btn" style="text-align:left; font-size:0.76rem; border-color:#38bdf8;" onclick="triggerDialogueChoice(${idx})">
+          ▸ ${ch.label}
+        </button>
+      `).join('');
+      window.__activeDialogueChoices = choices;
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function triggerDialogueChoice(idx) {
+      const choices = window.__activeDialogueChoices || [];
+      const ch = choices[idx];
+      if (!ch) return;
+      playSE('confirm');
+      if (typeof ch.action === 'function') ch.action();
+    }
+
+    function talkToInteriorGuide() {
+      const kind = activeInteriorMeta ? activeInteriorMeta.kind : 'castle';
+      if (kind === 'elf') {
+        openStoryDialogue(
+          'エルフの長老エアリス',
+          '「よくぞ険しき岩山を越えてこの聖域へ辿り着いた、勇者よ。六つのディメンションに聖晶が封じられたことで四季と次元の均衡が揺らいでおる。あなたの真の目的は何じゃ？」',
+          [
+            {
+              label: '「六つの聖晶を集め、世界の均衡を取り戻す」',
+              action: () => {
+                if (!state.elfBlessing) {
+                  state.elfBlessing = true;
+                  state.materials.orichalcum = (state.materials.orichalcum || 0) + 1;
+                  recalcHeroJobStats();
+                  updateAllUI();
+                  saveAdventure(false);
+                }
+                openStoryDialogue(
+                  'エルフの長老エアリス',
+                  '「うむ、その純粋なる覚悟にエルフの加護（攻撃+12・守備+10）と『オリハルコン×1』を授けよう！ まずは各地のワープゲートから次元主を打ち倒すのじゃ！」',
+                  []
+                );
+              }
+            }
+          ]
+        );
+        return;
+      }
+
+      if (kind === 'tower') {
+        openStoryDialogue(
+          '塔の観測士カイル',
+          `「ここは『${activeInteriorMeta.title}』だ。高い塔からは群島の海流と次元の歪みが見えるぞ。キラキラ採集スポット（20分で復活）や宝箱も忘れずに調べていけ！」`,
+          []
+        );
+        return;
+      }
+
+      if (kind === 'cave') {
+        openStoryDialogue(
+          '洞窟の探検家ロビン',
+          `「ここは『${activeInteriorMeta.title}』の奥地だ！ 洞窟の床には希少な鉱石や結晶が光っていることがある。装備を整えてからディメンションのボスにも挑んでみよう！」`,
+          []
+        );
+        return;
+      }
+
+      if (kind === 'village') {
+        openStoryDialogue(
+          '村の案内人ミオ',
+          `「ようこそ『${activeInteriorMeta.title}』へ！ 宿屋や道具屋、キラキラ採集スポットを活用しながら、六つの聖晶を集める旅を続けてね。」`,
+          []
+        );
+        return;
+      }
+
+      openStoryDialogue(
+        'アルカディア国王レオハルト',
+        `「${state.heroName}よ、よく参った。六つのディメンションに散らばった『次元聖晶』を集め、世界の異変を鎮めるのが我らの悲願じゃ。そなたの今の目的を聞かせてくれ。」`,
+        [
+          {
+            label: '「聖晶のありかと次元の移動方法を聞きたい」',
+            action: () => {
+              openStoryDialogue(
+                'アルカディア国王レオハルト',
+                '「島々にある『ワープゲート』へ触れると、森・砂漠・雪原・洞窟・天空・地獄の6ディメンションへ飛べる。各次元の奥にいる次元主を倒せば聖晶が手に入るぞ！」',
+                []
+              );
+            }
+          },
+          {
+            label: '「空飛ぶドラゴンや仲間のことを聞きたい」',
+            action: () => {
+              openStoryDialogue(
+                'アルカディア国王レオハルト',
+                '「城内には魔導士セリアや重戦士ガルドが待っておる。また『🐉 竜騎乗』で空を飛べば、海や木だけでなく岩山に囲まれたエルフの村へも直接降り立てるぞ！」',
+                []
+              );
+            }
+          }
+        ]
+      );
+    }
+
+    function talkToWanderingTraveler() {
+      const tr = wanderingTraveler;
+      if (!tr) return;
+      openStoryDialogue(
+        tr.name,
+        `「やあ${state.heroName}！ 俺は季節の島々を旅して回るさすらいの旅人さ。君の旅の目的は何だい？ もし聖晶を集めているなら、俺の旅の戦利品を分けよう！」`,
+        [
+          {
+            label: '「六つの聖晶を集めて世界を救う旅だ！」',
+            action: () => {
+              let giftMsg = '「素晴らしい心意気だ！ 気を付けて進めよ！」';
+              if (!tr.gifted) {
+                tr.gifted = true;
+                state.gold += 300;
+                state.materials.dragon_scale = (state.materials.dragon_scale || 0) + 1;
+                state.materials.orichalcum = (state.materials.orichalcum || 0) + 1;
+                giftMsg = '「ほら、これをやるよ！ <strong>300G・竜のウロコ×1・オリハルコン×1</strong> だ！ 強敵に立ち向かう足しにしてくれ！」';
+                updateAllUI();
+                saveAdventure(false);
+              }
+              openStoryDialogue(tr.name, giftMsg, []);
+            }
+          }
+        ]
+      );
+    }
+
+    // ==========================================
+    // 5. ゲーム状態・セーブ・ステータス
+    // ==========================================
+    let state = null;
+    let mode = 'title';
+    let currentEnemy = null;
+    let currentArenaReward = null;
+    let battleBusy = false;
+    let turnIndex = 0;
+    let partyShieldTurns = 0;
+    let turnTimerId = null;
+
+    let battleAnim = {
+      enemyShake: 0, lungeIdx: -1, lungeProgress: 0,
+      effectType: null, effectTimer: 0, floatingTexts: []
+    };
+
+    function clearTurnTimer() {
+      if (turnTimerId !== null) {
+        clearTimeout(turnTimerId);
+        turnTimerId = null;
+      }
+    }
+
+    function scheduleBattleStep(fn, delayMs) {
+      clearTurnTimer();
+      turnTimerId = setTimeout(() => {
+        turnTimerId = null;
+        if (mode !== 'battle' || !currentEnemy) return;
+        fn();
+      }, delayMs);
+    }
+
+    function setPresetName(n) {
+      playSE('confirm');
+      document.getElementById('hero-name-input').value = n;
+    }
+
+    function createFreshState(heroName) {
+      return {
+        heroName: heroName || 'アルス',
+        jobId: 'hero',
+        scene: 'world',
+        currentPlaceName: 'アルカディア本島（緑芽の島）',
+        x: 60, y: 56, returnX: 58, returnY: 55,
+        onShip: false,
+        onDragon: false,
+        lv: 1, baseHp: 56, hp: 56, maxHp: 56,
+        baseMp: 22, mp: 22, maxMp: 22,
+        baseAtk: 14, atk: 14, baseDef: 8, def: 8,
+        weaponAtk: 0, armorDef: 0,
+        exp: 0, nextExp: 18, gold: 150,
+        weaponName: '木の剣', armorName: '革の鎧',
+        isFocused: false, allies: [], recruited: {},
+        elfBlessing: false,
+        materials: {
+          wood: 3, leather: 2, copper: 2, iron: 1,
+          gold_ore: 0, crystal_ore: 0, dragon_scale: 0, orichalcum: 0, abyss_core: 0,
+          spring_herb: 0, sun_sand: 0, autumn_amber: 0, ice_gem: 0
+        },
+        sparkleCooldowns: {},
+        stats: { kills: 0, gathers: 0, crafts: 0, arenaWins: 0 },
+        claimedQuests: {},
+        openedChests: {},
+        bag: [
+          { id: 'herb', name: 'やくそう', type: 'heal', val: 70, count: 4 },
+          { id: 'water', name: 'まほうのせいすい', type: 'mp', val: 40, count: 2 },
+          { id: 'flute', name: '天翔の竜笛(空飛ぶ竜)', type: 'dragon', count: 1 }
+        ],
+        relics: [], defeatedBosses: {}, defeatedDex: {},
+        gameCleared: false, secretCleared: false
+      };
+    }
+
+    function recalcHeroJobStats() {
+      if (!state) return;
+      const job = JOBS[state.jobId] || JOBS.hero;
+      const elfBonusAtk = state.elfBlessing ? 12 : 0;
+      const elfBonusDef = state.elfBlessing ? 10 : 0;
+      state.maxHp = Math.floor(state.baseHp);
+      state.maxMp = Math.floor(state.baseMp * job.mpMul);
+      state.atk = Math.floor(state.baseAtk * job.atkMul) + state.weaponAtk + elfBonusAtk;
+      state.def = Math.floor(state.baseDef * job.defMul) + state.armorDef + elfBonusDef;
+      state.hp = Math.min(state.hp, state.maxHp);
+      state.mp = Math.min(state.mp, state.maxMp);
+    }
+
+    function startNewAdventure() {
+      ensureAudioCtx();
+      if (bgmEnabled) startSimpleBgmLoop();
+      playSE('confirm');
+      clearTurnTimer();
+      WORLD_MAP = buildIslandWorldMap();
+      initIslandNpcs();
+      const raw = document.getElementById('hero-name-input').value.trim();
+      const name = raw.length > 0 ? raw.slice(0, 8) : 'アルス';
+      state = createFreshState(name);
+      recalcHeroJobStats();
+      spawnSceneNpcs();
+      document.getElementById('title-screen').classList.add('hidden');
+      mode = 'field';
+      updateAllUI();
+      setMessage(`勇者「${state.heroName}」の冒険が始まった！ 島やディメンションで魔物と戦い、各施設の内装も探検しよう！`);
+      saveAdventure(false);
+    }
+
+    function loadSavedAdventure() {
+      ensureAudioCtx();
+      if (bgmEnabled) startSimpleBgmLoop();
+      playSE('confirm');
+      clearTurnTimer();
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      try {
+        WORLD_MAP = buildIslandWorldMap();
+        initIslandNpcs();
+        state = JSON.parse(raw);
+        if (!state.sparkleCooldowns) state.sparkleCooldowns = {};
+        if (!state.materials) state.materials = {};
+        recalcHeroJobStats();
+        spawnSceneNpcs();
+        document.getElementById('title-screen').classList.add('hidden');
+        mode = 'field';
+        updateAllUI();
+        setMessage(`冒険の書を読み込んだ！ おかえりなさい、${state.heroName}！`);
+      } catch (e) {
+        startNewAdventure();
+      }
+    }
+
+    function saveAdventure(notify = false) {
+      if (!state) return;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (notify) {
+        playSE('confirm');
+        setMessage(`💾 勇者「${state.heroName}」の冒険記録を保存した！`);
+      }
+    }
+
+    function refreshContinueButton() {
+      document.getElementById('continue-btn').disabled = !localStorage.getItem(SAVE_KEY);
+    }
+
+    function setMessage(html) {
+      msgBox.innerHTML = html;
+    }
+
+    function getPartyMembers() {
+      if (!state) return [];
+      const job = JOBS[state.jobId] || JOBS.hero;
+      const leader = {
+        isHero: true, id: 'hero', name: state.heroName, role: job.name,
+        hair: '#78350f', outfit: job.color, cape: job.cape,
+        lv: state.lv, hp: state.hp, maxHp: state.maxHp, mp: state.mp, maxMp: state.maxMp,
+        atk: state.atk, def: state.def, skills: job.skills
+      };
+      return [leader, ...(state.allies || [])];
+    }
+
+    function getStoryChapter() {
+      const rCount = state.relics.length;
+      if (state.secretCleared) {
+        return {
+          chap: '真エンド 虚空の超越者',
+          text: `裏ボス・虚空神アザゼルを撃破！ 勇者${state.heroName}は四季の島々と六次元の真の救世主となった。`
+        };
+      }
+      if (rCount >= 6) {
+        return {
+          chap: '最終章 六次元聖晶の共鳴',
+          text: `6つの聖晶が揃った！ 南東の絶海島にある祭壇の裏ボス・虚空神アザゼルへ挑め！`
+        };
+      }
+      if (rCount >= 1) {
+        return {
+          chap: `第2章 聖晶 ${rCount}/6 解放の旅`,
+          text: `ワープゲートから森・砂漠・雪原・洞窟・天空・地獄の各次元へ飛び、残りの聖晶を集めよう！`
+        };
+      }
+      return {
+        chap: '第1章 島々とワープの導き',
+        text: `全15島の城・塔・村・洞窟を巡り、ワープゲートから6つのディメンションへ飛んで聖晶を集めよう！`
+      };
+    }
+
+    function detectCurrentIslandName(x, y) {
+      for (const isl of ISLANDS) {
+        if (Math.hypot(x - isl.cx, y - isl.cy) <= Math.max(isl.rx, isl.ry) + 2) {
+          return `${isl.name}（${isl.season}）`;
+        }
+      }
+      return '大洋の海路';
+    }
+
+    function updateAllUI() {
+      if (!state) return;
+      const job = JOBS[state.jobId] || JOBS.hero;
+      const members = getPartyMembers();
+      document.getElementById('party-cards').innerHTML = members.map((m, idx) => {
+        const isTurn = mode === 'battle' && turnIndex === idx;
+        return `
+          <div class="member-chip ${isTurn ? 'active-turn' : ''}">
+            <strong style="color:#fde047;">${m.name}</strong>
+            <span style="color:#94a3b8; font-size:0.66rem;">Lv.${m.lv}</span>
+            <span class="hp-val">HP:${m.hp}/${m.maxHp}</span>
+            <span class="mp-val">MP:${m.mp}/${m.maxMp}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('st-gold').textContent = state.gold;
+      document.getElementById('st-area').textContent = state.currentPlaceName;
+      document.getElementById('coord-label').textContent = `(${state.x}, ${state.y})`;
+      document.getElementById('eq-job').textContent = job.name;
+      document.getElementById('eq-weapon').textContent = state.weaponName;
+      document.getElementById('eq-armor').textContent = state.armorName;
+      document.getElementById('eq-ride').textContent = state.onDragon ? '🐉空飛ぶ竜' : (state.onShip ? '⛵船' : '🚶徒歩');
+      document.getElementById('eq-relic').textContent = `${state.relics.length}/6`;
+
+      const st = getStoryChapter();
+      document.getElementById('story-chapter').textContent = st.chap;
+      document.getElementById('story-text').textContent = st.text;
+
+      drawMinimap();
+    }
+
+    function getActiveMap() {
+      if (!state) return WORLD_MAP;
+      if (state.scene === 'interior') return INTERIOR_MAP;
+      if (state.scene === 'dimension') return DIMENSION_MAP;
+      return WORLD_MAP;
+    }
+
+    // ==========================================
+    // 6. タイル描画（施設ごとの専用内装＆外見）
+    // ==========================================
+    let animTick = 0;
+
+    function drawCharacterModel(px, py, opts) {
+      const bob = Math.sin(animTick * 0.16 + (opts.phase || 0)) * 1.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(px + 16, py + 29, 10, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (opts.onDragon) {
+        const wingY = Math.sin(animTick * 0.35) * 6;
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.moveTo(px + 16, py + 14); ctx.lineTo(px - 7, py + 1 + wingY); ctx.lineTo(px + 6, py + 18);
+        ctx.moveTo(px + 16, py + 14); ctx.lineTo(px + 39, py + 1 + wingY); ctx.lineTo(px + 26, py + 18);
+        ctx.fill();
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(px + 4, py + 16 + bob, 24, 10);
+      } else if (opts.onShip) {
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath();
+        ctx.moveTo(px + 2, py + 20); ctx.lineTo(px + 30, py + 20); ctx.lineTo(px + 25, py + 29); ctx.lineTo(px + 7, py + 29);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(px + 15, py + 6, 2, 14);
+        ctx.fillRect(px + 17, py + 7, 9, 8);
+      }
+
+      ctx.fillStyle = opts.cape || '#dc2626';
+      ctx.fillRect(px + 6, py + 12 + bob, 20, 12);
+      ctx.fillStyle = opts.outfit || '#2563eb';
+      ctx.fillRect(px + 9, py + 13 + bob, 14, 10);
+      ctx.fillStyle = opts.hair || '#78350f';
+      ctx.fillRect(px + 8, py + 3 + bob, 16, 6);
+      ctx.fillStyle = '#fed7aa';
+      ctx.fillRect(px + 10, py + 8 + bob, 12, 7);
+    }
+
+    function isSparkleAvailable(c, r) {
+      if (!state || !state.sparkleCooldowns) return true;
+      const key = `${state.scene}_${state.currentPlaceName}_${c}_${r}`;
+      const last = state.sparkleCooldowns[key];
+      if (!last) return true;
+      return (Date.now() - last) >= SPARKLE_RESPAWN_MS;
+    }
+
+    function drawStyledTile(t, px, py, c, r) {
+      const hash = (c * 37 + r * 91) % 17;
+
+      if (t === 0) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#22c55e' : '#1ea853';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#15803d';
+        ctx.fillRect(px + 6 + (hash % 8), py + 18, 2, 5);
+        ctx.fillRect(px + 10 + (hash % 8), py + 17, 2, 6);
+        if (hash === 3) { ctx.fillStyle = '#fef08a'; ctx.fillRect(px + 21, py + 11, 3, 3); }
+      } else if (t === 20) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#86efac' : '#6ee7b7';
+        ctx.fillRect(px, py, TILE, TILE);
+        if (hash % 3 === 0) {
+          ctx.fillStyle = '#f9a8d4';
+          ctx.beginPath(); ctx.arc(px + 10 + (hash % 9), py + 14 + (hash % 7), 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (t === 19) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#d97706' : '#b45309';
+        ctx.fillRect(px, py, TILE, TILE);
+        if (hash % 3 === 1) {
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(px + 8 + (hash % 12), py + 10 + (hash % 12), 4, 3);
+        }
+      } else if (t === 1) {
+        const isSnow = state.scene === 'world' && WORLD_MAP[r] && WORLD_MAP[r][c] === 17;
+        ctx.fillStyle = '#16a34a'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(px + 18, py + 25, 9, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#78350f'; ctx.fillRect(px + 13, py + 17, 6, 10);
+        ctx.fillStyle = isSnow ? '#e0f2fe' : '#15803d';
+        ctx.beginPath(); ctx.arc(px + 16, py + 12, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isSnow ? '#ffffff' : '#4ade80';
+        ctx.beginPath(); ctx.arc(px + 13, py + 9, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 2) {
+        ctx.fillStyle = '#1d4ed8'; ctx.fillRect(px, py, TILE, TILE);
+        const wave = Math.sin(animTick * 0.08 + c * 0.7 + r * 0.5) * 3.5;
+        ctx.strokeStyle = '#60a5fa'; ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px + 6 + wave, py + 12); ctx.quadraticCurveTo(px + 14 + wave, py + 9, px + 22 + wave, py + 12);
+        ctx.stroke();
+      } else if (t === 17) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#f1f5f9' : '#e2e8f0';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#bae6fd';
+        ctx.fillRect(px + 7 + (hash % 10), py + 18, 8, 2);
+      } else if (t === 18) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#fbbf24' : '#f59e0b';
+        ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#d97706'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(px + 4, py + 16); ctx.quadraticCurveTo(px + 16, py + 12, px + 28, py + 16); ctx.stroke();
+      } else if (t === 3) {
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(px + 4, py + 11, 24, 17);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(px + 3, py + 11, 5, 17); ctx.fillRect(px + 24, py + 11, 5, 17);
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.moveTo(px + 2, py + 11); ctx.lineTo(px + 16, py + 1); ctx.lineTo(px + 30, py + 11); ctx.fill();
+        ctx.fillStyle = '#fde047'; ctx.fillRect(px + 15, py + 1, 2, 4);
+        ctx.fillStyle = '#78350f'; ctx.fillRect(px + 13, py + 20, 6, 8);
+      } else if (t === 34 || t === 36) {
+        ctx.fillStyle = t === 34 ? '#86efac' : '#d97706'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(px + 5, py + 13, 22, 14);
+        ctx.fillStyle = t === 34 ? '#ec4899' : '#dc2626';
+        ctx.beginPath(); ctx.moveTo(px + 3, py + 13); ctx.lineTo(px + 16, py + 4); ctx.lineTo(px + 29, py + 13); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(px + 9, py + 16, 4, 4); ctx.fillRect(px + 19, py + 16, 4, 4);
+      } else if (t === 35 || t === 37) {
+        ctx.fillStyle = t === 35 ? '#fbbf24' : '#e0f2fe'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = t === 35 ? '#f8fafc' : '#bae6fd'; ctx.fillRect(px + 9, py + 8, 14, 20);
+        ctx.fillStyle = t === 35 ? '#ef4444' : '#0284c7'; ctx.fillRect(px + 9, py + 14, 14, 4);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(px + 16, py + 6, 6 + Math.sin(animTick * 0.2) * 1.5, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 38) {
+        ctx.fillStyle = '#475569'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(px + 16, py + 18, 11, Math.PI, 0); ctx.lineTo(px + 27, py + 28); ctx.lineTo(px + 5, py + 28); ctx.fill();
+        ctx.fillStyle = '#020617';
+        ctx.beginPath(); ctx.arc(px + 16, py + 19, 7, Math.PI, 0); ctx.lineTo(px + 23, py + 28); ctx.lineTo(px + 9, py + 28); ctx.fill();
+      } else if (t === 39) {
+        // 洞窟の岩床
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#1e293b' : '#0f172a'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#334155'; ctx.fillRect(px + 5 + (hash % 12), py + 8 + (hash % 10), 5, 4);
+      } else if (t === 40) {
+        // 城の大理石床
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#e2e8f0' : '#cbd5e1'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+      } else if (t === 41) {
+        // 村の木目フローリング
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#b45309' : '#92400e'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#78350f'; ctx.fillRect(px, py + 10, TILE, 2); ctx.fillRect(px, py + 21, TILE, 2);
+      } else if (t === 42) {
+        // 塔の天空石畳＆星紋
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#1e1b4b' : '#312e81'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#818cf8'; ctx.lineWidth = 1; ctx.strokeRect(px + 3, py + 3, TILE - 6, TILE - 6);
+        if ((c + r) % 4 === 0) { ctx.fillStyle = '#fde047'; ctx.fillRect(px + 15, py + 15, 2, 2); }
+      } else if (t === 43) {
+        // 洞窟の光る鉱石クリスタル
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.moveTo(px + 16, py + 5); ctx.lineTo(px + 25, py + 22); ctx.lineTo(px + 7, py + 22); ctx.fill();
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(px + 14, py + 10, 3, 8);
+      } else if (t === 44) {
+        // エルフの精霊苔床＆精霊花
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#065f46' : '#047857'; ctx.fillRect(px, py, TILE, TILE);
+        if ((c * 3 + r * 5) % 4 === 0) {
+          ctx.fillStyle = '#6ee7b7';
+          ctx.beginPath(); ctx.arc(px + 16, py + 16, 4, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (t === 32) {
+        ctx.fillStyle = '#10b981'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#047857'; ctx.beginPath(); ctx.arc(px + 16, py + 14, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(px + 16, py + 14, 5, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 33) {
+        ctx.fillStyle = '#090d16'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(px + 16, py + 16, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px + 16, py + 16, 6 + Math.sin(animTick * 0.25) * 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(px + 16, py + 16, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 23) {
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(px + 5, py + 10, 22, 12);
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px + 16, py + 15, 5, 0, Math.PI); ctx.moveTo(px + 16, py + 10); ctx.lineTo(px + 16, py + 21); ctx.stroke();
+      } else if (t === 21) {
+        ctx.fillStyle = '#3b0764'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.strokeRect(px + 5, py + 5, 22, 22);
+        ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(px + 16, py + 16, 7, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 22) {
+        ctx.fillStyle = '#7f1d1d'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(px + 16, py + 16, 11, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(px + 14, py + 8, 4, 16); ctx.fillRect(px + 10, py + 13, 12, 3);
+      } else if (t === 31) {
+        ctx.fillStyle = '#334155'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath(); ctx.moveTo(px + 3, py + 28); ctx.lineTo(px + 16, py + 4); ctx.lineTo(px + 29, py + 28); ctx.fill();
+        ctx.fillStyle = '#cbd5e1';
+        ctx.beginPath(); ctx.moveTo(px + 16, py + 4); ctx.lineTo(px + 21, py + 13); ctx.lineTo(px + 16, py + 15); ctx.fill();
+      } else if (t === 25) {
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(px, py, TILE, TILE);
+        if (isSparkleAvailable(c, r)) {
+          const sparkle = 0.55 + Math.sin(animTick * 0.24 + c + r) * 0.45;
+          ctx.fillStyle = `rgba(253, 224, 71, ${sparkle})`;
+          ctx.beginPath(); ctx.arc(px + 16, py + 16, 8 + sparkle * 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(px + 14, py + 7, 4, 18);
+          ctx.fillRect(px + 7, py + 14, 18, 4);
+        }
+      } else if (t === 30) {
+        ctx.fillStyle = '#1e1b4b'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(px + 16, py + 16, 11 + Math.sin(animTick * 0.2) * 2, 0, Math.PI * 2); ctx.stroke();
+      } else if (t === 6) {
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1.5; ctx.strokeRect(px + 2, py + 1, TILE - 4, TILE - 2);
+      } else if (t === 10) {
+        ctx.fillStyle = (c + r) % 2 === 0 ? '#cbd5e1' : '#94a3b8'; ctx.fillRect(px, py, TILE, TILE);
+      } else if (t === 11) {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(px, py, TILE, TILE);
+      } else if (t === 12) {
+        ctx.fillStyle = '#b45309'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#fde047'; ctx.fillRect(px + 8, py + 8, 16, 16);
+      } else if (t === 13) {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#2563eb'; ctx.fillRect(px + 4, py + 8, 24, 18);
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(px + 10, py + 13, 12, 6);
+      } else if (t === 14) {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#b45309'; ctx.fillRect(px + 4, py + 8, 24, 18);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(px + 16, py + 17, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (t === 15) {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, TILE, TILE);
+        drawCharacterModel(px, py, { hair: '#e2e8f0', outfit: '#7e22ce', cape: '#facc15' });
+      } else if (t === 16) {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(px + 6, py + 10, 20, 14);
+        ctx.fillStyle = '#fde047'; ctx.fillRect(px + 14, py + 15, 4, 4);
+      } else if (t === 19) {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#dc2626'; ctx.fillRect(px + 4, py + 8, 24, 18);
+      } else if (t === 20) {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(px, py, TILE, TILE);
+        ctx.fillStyle = '#15803d'; ctx.fillRect(px + 4, py + 8, 24, 18);
+      } else if (t === 26) {
+        ctx.fillStyle = '#991b1b'; ctx.fillRect(px + 4, py + 4, 24, 24);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(px + 16, py + 16, 8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    function renderBattleStage() {
+      bCtx.clearRect(0, 0, battleCanvas.width, battleCanvas.height);
+      if (!currentEnemy) return;
+
+      const members = getPartyMembers();
+      members.forEach((m, idx) => {
+        const isLunge = battleAnim.lungeIdx === idx;
+        const lungeOffset = isLunge ? Math.sin(battleAnim.lungeProgress * Math.PI) * 58 : 0;
+        const bob = Math.sin(animTick * 0.14 + idx) * 2.5;
+        const bx = 95 - idx * 14 + lungeOffset;
+        const by = 48 + idx * 45 + bob;
+
+        bCtx.fillStyle = m.cape; bCtx.fillRect(bx - 14, by - 4, 28, 22);
+        bCtx.fillStyle = m.outfit; bCtx.fillRect(bx - 10, by - 2, 20, 18);
+        bCtx.fillStyle = m.hair; bCtx.fillRect(bx - 11, by - 16, 22, 9);
+        bCtx.fillStyle = '#fed7aa'; bCtx.fillRect(bx - 9, by - 10, 18, 10);
+        bCtx.fillStyle = m.hp > 0 ? '#f8fafc' : '#ef4444';
+        bCtx.font = 'bold 10px sans-serif';
+        bCtx.fillText(m.name, bx - 20, by + 35);
+      });
+
+      const shakeX = battleAnim.enemyShake > 0 ? Math.sin(animTick * 1.6) * 12 : 0;
+      const ex = 415 + shakeX;
+      const ey = 96 + Math.sin(animTick * 0.11) * 3.5;
+      const en = currentEnemy;
+
+      bCtx.save();
+      bCtx.translate(ex, ey);
+      bCtx.fillStyle = en.c2;
+      bCtx.beginPath();
+      bCtx.moveTo(-14, -8); bCtx.lineTo(-64, -40); bCtx.lineTo(-42, 14);
+      bCtx.moveTo(14, -8); bCtx.lineTo(64, -40); bCtx.lineTo(42, 14);
+      bCtx.fill();
+      bCtx.fillStyle = en.c1;
+      bCtx.beginPath(); bCtx.arc(0, 5, 32, 0, Math.PI * 2); bCtx.fill();
+      bCtx.fillStyle = '#fef08a';
+      bCtx.fillRect(-16, -6, 10, 5); bCtx.fillRect(6, -6, 10, 5);
+      bCtx.restore();
+
+      if (battleAnim.enemyShake > 0) battleAnim.enemyShake--;
+      if (battleAnim.lungeIdx >= 0) {
+        battleAnim.lungeProgress += 0.12;
+        if (battleAnim.lungeProgress >= 1) {
+          battleAnim.lungeIdx = -1;
+          battleAnim.lungeProgress = 0;
+        }
+      }
+
+      for (let i = battleAnim.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = battleAnim.floatingTexts[i];
+        bCtx.font = '900 18px sans-serif';
+        bCtx.fillStyle = '#000000'; bCtx.fillText(ft.text, ft.x + 2, ft.y + 2);
+        bCtx.fillStyle = ft.color; bCtx.fillText(ft.text, ft.x, ft.y);
+        ft.y -= 0.65;
+        ft.life--;
+        if (ft.life <= 0) battleAnim.floatingTexts.splice(i, 1);
+      }
+    }
+
+    function renderLoop() {
+      animTick++;
+      if (animTick % 12 === 0) stepWanderingActors();
+
+      if (state && mode !== 'title') {
+        const map = getActiveMap();
+        if (map && map.length > 0 && map[0].length > 0) {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          const maxCamX = Math.max(0, map[0].length * TILE - canvas.width);
+          const maxCamY = Math.max(0, map.length * TILE - canvas.height);
+          const camX = state.scene === 'world'
+            ? Math.max(0, Math.min(maxCamX, state.x * TILE - canvas.width / 2 + TILE / 2))
+            : Math.floor((map[0].length * TILE - canvas.width) / 2);
+          const camY = state.scene === 'world'
+            ? Math.max(0, Math.min(maxCamY, state.y * TILE - canvas.height / 2 + TILE / 2))
+            : Math.floor((map.length * TILE - canvas.height) / 2);
+
+          ctx.save();
+          ctx.translate(-Math.floor(camX), -Math.floor(camY));
+
+          const startC = Math.max(0, Math.floor(camX / TILE));
+          const endC = Math.min(map[0].length - 1, Math.ceil((camX + canvas.width) / TILE));
+          const startR = Math.max(0, Math.floor(camY / TILE));
+          const endR = Math.min(map.length - 1, Math.ceil((camY + canvas.height) / TILE));
+
+          for (let r = startR; r <= endR; r++) {
+            for (let c = startC; c <= endC; c++) {
+              drawStyledTile(map[r][c], c * TILE, r * TILE, c, r);
+            }
+          }
+
+          if (state.scene === 'world') {
+            for (const npc of wanderingNpcs) {
+              if (npc.x >= startC - 1 && npc.x <= endC + 1 && npc.y >= startR - 1 && npc.y <= endR + 1) {
+                drawCharacterModel(npc.x * TILE, npc.y * TILE, {
+                  hair: npc.hair, outfit: npc.outfit, cape: npc.cape, phase: npc.x + npc.y
+                });
+              }
+            }
+            if (wanderingTraveler) {
+              drawCharacterModel(wanderingTraveler.x * TILE, wanderingTraveler.y * TILE, {
+                hair: wanderingTraveler.hair, outfit: wanderingTraveler.outfit, cape: wanderingTraveler.cape, phase: animTick * 0.2
+              });
+            }
+          }
+
+          for (const npc of sceneNpcs) {
+            drawCharacterModel(npc.x * TILE, npc.y * TILE, {
+              hair: npc.hair, outfit: npc.outfit, cape: npc.cape, phase: npc.x + npc.y
+            });
+          }
+
+          const job = JOBS[state.jobId] || JOBS.hero;
+          drawCharacterModel(state.x * TILE, state.y * TILE, {
+            hair: '#78350f', outfit: job.color, cape: job.cape,
+            onShip: state.onShip, onDragon: state.onDragon
+          });
+
+          ctx.restore();
+        }
+        if (mode === 'battle') renderBattleStage();
+      }
+      requestAnimationFrame(renderLoop);
+    }
+
+    function drawMinimap() {
+      const map = getActiveMap();
+      if (!map || !map.length || !map[0].length || !state) return;
+      const cw = miniCanvas.width / map[0].length;
+      const ch = miniCanvas.height / map.length;
+      miniCtx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+
+      for (let r = 0; r < map.length; r++) {
+        for (let c = 0; c < map[r].length; c++) {
+          const t = map[r][c];
+          if (t === 2) miniCtx.fillStyle = '#1e3a8a';
+          else if (t === 17) miniCtx.fillStyle = '#e2e8f0';
+          else if (t === 18) miniCtx.fillStyle = '#eab308';
+          else if (t === 19) miniCtx.fillStyle = '#d97706';
+          else if (t === 20) miniCtx.fillStyle = '#86efac';
+          else if (t === 31) miniCtx.fillStyle = '#64748b';
+          else if (isEntranceTile(t)) miniCtx.fillStyle = '#fde047';
+          else if (t === 33) miniCtx.fillStyle = '#38bdf8';
+          else if (t === 30) miniCtx.fillStyle = '#e879f9';
+          else miniCtx.fillStyle = '#15803d';
+          miniCtx.fillRect(c * cw, r * ch, cw + 0.5, ch + 0.5);
+        }
+      }
+
+      miniCtx.fillStyle = '#f43f5e';
+      miniCtx.fillRect(state.x * cw - 1.5, state.y * ch - 1.5, cw + 3, ch + 3);
+    }
+
+    // ==========================================
+    // 7. 移動・エンカウント・入館・採集
+    // ==========================================
+    function triggerRandomEncounter(x, y) {
+      if (!state || state.onDragon) return false;
+
+      if (state.scene === 'dimension' && activeDimension) {
+        if (Math.random() < 0.28) {
+          const pool = MONSTERS.filter(m => m.dim === activeDimension.id);
+          const picked = pool[Math.floor(Math.random() * pool.length)] || MONSTERS[0];
+          startBattle({ ...picked, maxHp: picked.hp }, activeDimension.name);
+          return true;
+        }
+        return false;
+      }
+
+      if (state.scene === 'world') {
+        if (Math.random() < 0.22) {
+          const isl = ISLANDS.find(i => Math.hypot(x - i.cx, y - i.cy) <= Math.max(i.rx, i.ry) + 2);
+          let dimFilter = 'forest';
+          if (isl) {
+            if (isl.base === 18) dimFilter = 'desert';
+            else if (isl.base === 17) dimFilter = 'snow';
+            else if (isl.base === 19) dimFilter = 'cave';
+            else if (isl.id === 'se_arch' || isl.id === 'four_sanctum') dimFilter = 'sky';
+          }
+          const pool = MONSTERS.filter(m => m.dim === dimFilter);
+          const picked = pool[Math.floor(Math.random() * pool.length)] || MONSTERS[0];
+          startBattle({ ...picked, maxHp: picked.hp }, state.currentPlaceName);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function toggleDragonFlight() {
+      if (mode !== 'field' || !state) return;
+      if (state.scene !== 'world') {
+        playSE('cancel');
+        setMessage('空飛ぶドラゴンは 群島ワールド上で呼び出そう！');
+        return;
+      }
+      state.onDragon = !state.onDragon;
+      if (state.onDragon) state.onShip = false;
+      playSE('magic');
+      updateAllUI();
+      setMessage(state.onDragon
+        ? '🐉 空飛ぶドラゴンに騎乗！ 海も木も、岩山さえ飛び越えて敵に遭遇しない！'
+        : '🐉 ドラゴンから降りた。');
+    }
+
+    function openWarpDimensionModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm');
+      mode = 'modal';
+      document.getElementById('modal-title').textContent = '🌀 ディメンション・ワープゲート（行き先を選択）';
+      document.getElementById('modal-extra').innerHTML = `<div style="font-size:0.74rem; color:#94a3b8; margin-top:4px;">各ディメンションは独立した次元空間へワープします。</div>`;
+      document.getElementById('modal-list').innerHTML = DIMENSIONS.map((d, idx) => {
+        const cleared = !!state.defeatedBosses[d.bossKey];
+        return `
+          <button class="cmd-btn" style="text-align:left; font-size:0.75rem;" onclick="warpToDimension(${idx})">
+            <strong style="color:#38bdf8;">${d.name}</strong> ${cleared ? '💎' : ''}<br>
+            <span style="font-size:0.69rem; color:#cbd5e1;">${d.desc}</span>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function warpToDimension(idx) {
+      const d = DIMENSIONS[idx];
+      if (!d || !state) return;
+      playSE('magic');
+      closeModal();
+      if (state.scene === 'world') {
+        state.returnX = state.x;
+        state.returnY = state.y;
+      }
+      state.onDragon = false;
+      state.onShip = false;
+      state.scene = 'dimension';
+      activeDimension = d;
+      activeInteriorMeta = null;
+      state.currentPlaceName = d.name;
+      DIMENSION_MAP = createDimensionMap();
+      state.x = 11;
+      state.y = 13;
+      spawnSceneNpcs();
+      updateAllUI();
+      setMessage(`🌀 「${d.name}」へワープした！ 歩いて魔物と戦い、奥のBOSSから聖晶を奪還せよ！`);
+    }
+
+    function gatherAtSpot(x, y) {
+      if (!isSparkleAvailable(x, y)) {
+        const key = `${state.scene}_${state.currentPlaceName}_${x}_${y}`;
+        const remMs = Math.max(0, SPARKLE_RESPAWN_MS - (Date.now() - state.sparkleCooldowns[key]));
+        const remMin = Math.ceil(remMs / 60000);
+        playSE('cancel');
+        setMessage(`✨ このキラキラは採集済みだ。復活まであと約 <strong>${remMin}分</strong>（20分で復活）。`);
+        return;
+      }
+
+      const key = `${state.scene}_${state.currentPlaceName}_${x}_${y}`;
+      state.sparkleCooldowns[key] = Date.now();
+
+      let matPool = ['wood', 'leather', 'copper'];
+      if (state.scene === 'dimension' && activeDimension) {
+        matPool = activeDimension.mats;
+      } else if (state.scene === 'world') {
+        const isl = ISLANDS.find(i => Math.hypot(x - i.cx, y - i.cy) <= Math.max(i.rx, i.ry) + 2);
+        if (isl && isl.mats) matPool = isl.mats;
+      }
+
+      const pickedId = matPool[Math.floor(Math.random() * matPool.length)];
+      const qty = Math.random() < 0.35 ? 2 : 1;
+      state.materials[pickedId] = (state.materials[pickedId] || 0) + qty;
+      state.stats.gathers++;
+      playSE('gather');
+      updateAllUI();
+      saveAdventure(false);
+      const info = MATERIALS_INFO[pickedId];
+      setMessage(`✨ キラキラから <strong>${info.icon}${info.name}×${qty}</strong> を採集！ （この場所は20分で復活します）`);
+    }
+
+    function enterBuildingInterior(kind, title, nx, ny) {
+      playSE('confirm');
+      state.onDragon = false;
+      state.onShip = false;
+      state.returnX = nx;
+      state.returnY = Math.min(WORLD_H - 2, ny + 1);
+      state.scene = 'interior';
+      activeDimension = null;
+      const built = buildInteriorMap(kind, title);
+      INTERIOR_MAP = built.map;
+      activeInteriorMeta = built;
+      state.currentPlaceName = title;
+      state.x = 8;
+      state.y = 11;
+      spawnSceneNpcs();
+      updateAllUI();
+      const labelMap = {
+        castle: '王座と赤絨毯の城内',
+        village: '木造のあたたかい村内',
+        tower: '星紋が広がる高塔の内部',
+        cave: '光る鉱石が煌めく洞窟内',
+        elf: '精霊花が咲くエルフの集落'
+      };
+      setMessage(`🚪 「${title}（${labelMap[kind] || '内部'}）」に入った！ 出口は下の黄色い床だ。`);
+    }
+
+    function interactWithNpc(npc) {
+      if (!npc || !state) return;
+      if (npc.kind === 'priest') {
+        playSE('confirm');
+        openJobModal();
+        return;
+      }
+      if (npc.kind === 'recruit') {
+        const allyTemplate = RECRUITABLE_ALLIES[npc.allyId];
+        if (allyTemplate && !state.recruited[npc.allyId]) {
+          playSE('levelup');
+          state.recruited[npc.allyId] = true;
+          state.allies.push(JSON.parse(JSON.stringify(allyTemplate)));
+          sceneNpcs = sceneNpcs.filter(n => n.id !== npc.id);
+          updateAllUI();
+          saveAdventure(false);
+          setMessage(`✨ <strong>${allyTemplate.name}（${allyTemplate.role}）</strong>が 仲間に加わった！`);
+        }
+        return;
+      }
+      if (npc.id === 'wandering_traveler') {
+        talkToWanderingTraveler();
+        return;
+      }
+      openStoryDialogue(npc.name, `${npc.line}`, []);
+    }
+
+    function interactFrontOrNear() {
+      if (mode !== 'field' || !state) return;
+      const nearScene = sceneNpcs.find(n => Math.abs(n.x - state.x) + Math.abs(n.y - state.y) <= 1);
+      if (nearScene) { interactWithNpc(nearScene); return; }
+
+      if (state.scene === 'world') {
+        if (wanderingTraveler && Math.abs(wanderingTraveler.x - state.x) + Math.abs(wanderingTraveler.y - state.y) <= 1) {
+          interactWithNpc(wanderingTraveler); return;
+        }
+        const nearW = wanderingNpcs.find(n => Math.abs(n.x - state.x) + Math.abs(n.y - state.y) <= 1);
+        if (nearW) { interactWithNpc(nearW); return; }
+      }
+
+      const map = getActiveMap();
+      const t = map[state.y] && map[state.y][state.x];
+      if (t === 25) gatherAtSpot(state.x, state.y);
+      else if (t === 15) talkToInteriorGuide();
+      else if (t === 33) openWarpDimensionModal();
+      else if (t === 19) openCraftModal();
+      else if (t === 20) openQuestModal();
+      else if (t === 21) openCasinoModal();
+      else if (t === 22) openArenaModal();
+      else { playSE('cancel'); setMessage('周囲には 特別な反応はない。'); }
+    }
+
+    function moveHero(dx, dy) {
+      if (mode !== 'field' || !state) return;
+      const map = getActiveMap();
+      if (!map || !map.length || !map[0].length) return;
+      const nx = state.x + dx;
+      const ny = state.y + dy;
+      if (ny < 0 || ny >= map.length || nx < 0 || nx >= map[0].length) return;
+
+      const hitSceneNpc = sceneNpcs.find(n => n.x === nx && n.y === ny);
+      if (hitSceneNpc) {
+        playSE('cancel');
+        setMessage(`そこには ${hitSceneNpc.name} がいる（話すには Aボタン / Space）。`);
+        return;
+      }
+
+      if (state.scene === 'world') {
+        if (wanderingTraveler && wanderingTraveler.x === nx && wanderingTraveler.y === ny) {
+          playSE('cancel');
+          setMessage(`そこには ${wanderingTraveler.name} がいる（話すには Aボタン / Space）。`);
+          return;
+        }
+        const hitW = wanderingNpcs.find(n => n.x === nx && n.y === ny);
+        if (hitW) {
+          playSE('cancel');
+          setMessage(`そこには ${hitW.name} がいる（話すには Aボタン / Space）。`);
+          return;
+        }
+      }
+
+      const tile = map[ny][nx];
+
+      if (tile === 31 && !state.onDragon) {
+        playSE('cancel');
+        setMessage('⛰️ 険しい岩山が立ちふさがっている！ 「🐉 竜騎乗」で飛び越えよう！');
+        return;
+      }
+
+      if (state.scene === 'world' && !state.onDragon) {
+        if (state.onShip) {
+          if (tile !== 2 && tile !== 23) {
+            state.onShip = false;
+            state.x = nx; state.y = ny;
+            state.currentPlaceName = detectCurrentIslandName(nx, ny);
+            playSE('step');
+            updateAllUI();
+            setMessage(`⛵ 「${state.currentPlaceName}」に上陸した！`);
+            return;
+          }
+        } else if (tile === 2) {
+          playSE('cancel');
+          setMessage('🌊 海だ！ 港の船に乗るか、「🐉 竜騎乗」で空を飛ぼう！');
+          return;
+        }
+      } else if (tile === 11) {
+        playSE('cancel');
+        setMessage('そこは 壁だ。');
+        return;
+      }
+
+      state.x = nx;
+      state.y = ny;
+      if (state.scene === 'world') {
+        state.currentPlaceName = detectCurrentIslandName(nx, ny);
+      }
+      playSE('step');
+
+      if (state.scene === 'world' && isEntranceTile(tile)) {
+        const meta = getLandmarkMetaByTile(tile, nx, ny);
+        if (meta) {
+          enterBuildingInterior(meta.kind, meta.title, nx, ny);
+          return;
+        }
+      }
+
+      if (tile === 23) {
+        state.onShip = !state.onShip;
+        state.onDragon = false;
+        playSE('confirm');
+        updateAllUI();
+        setMessage(state.onShip ? '⛵ 船に乗った！ 島々の海を渡ろう！' : '⛵ 船から降りた。');
+        return;
+      }
+
+      if (tile === 33) { openWarpDimensionModal(); return; }
+
+      if (tile === 12) {
+        playSE('confirm');
+        state.scene = 'world';
+        activeDimension = null;
+        activeInteriorMeta = null;
+        state.x = state.returnX;
+        state.y = state.returnY;
+        state.currentPlaceName = detectCurrentIslandName(state.x, state.y);
+        spawnSceneNpcs();
+        updateAllUI();
+        setMessage(`群島ワールド（${state.currentPlaceName}）へ戻った！`);
+        return;
+      }
+
+      if (tile === 13) {
+        if (state.gold >= 20) {
+          playSE('heal'); state.gold -= 20;
+          state.hp = state.maxHp; state.mp = state.maxMp;
+          for (const a of state.allies) { a.hp = a.maxHp; a.mp = a.maxMp; }
+          updateAllUI(); saveAdventure(false);
+          setMessage('宿屋で休んだ（-20G）。 全員全回復＆記録完了！');
+        } else {
+          playSE('cancel'); setMessage('ゴールド（20G）が足りない…');
+        }
+        return;
+      }
+
+      if (tile === 14) { openShopModal(); return; }
+      if (tile === 21) { openCasinoModal(); return; }
+      if (tile === 22) { openArenaModal(); return; }
+      if (tile === 25) { gatherAtSpot(nx, ny); return; }
+
+      if (tile === 16) {
+        const key = `${state.scene}_${state.currentPlaceName}_${nx}_${ny}`;
+        if (!state.openedChests[key]) {
+          playSE('levelup');
+          state.openedChests[key] = true;
+          state.gold += 300;
+          state.materials.iron = (state.materials.iron || 0) + 2;
+          state.materials.gold_ore = (state.materials.gold_ore || 0) + 1;
+          updateAllUI();
+          setMessage('宝箱を開けた！ <span style="color:#fde047;">300G</span>・鉄×2・金×1 を入手！');
+        } else {
+          playSE('cancel'); setMessage('宝箱は 空っぽだ。');
+        }
+        return;
+      }
+
+      if (tile === 26 && activeDimension) {
+        const b = JSON.parse(JSON.stringify(BOSSES[activeDimension.bossKey]));
+        b.maxHp = b.hp;
+        startBattle(b, activeDimension.name);
+        return;
+      }
+
+      if (tile === 30) {
+        const sb = JSON.parse(JSON.stringify(BOSSES.secret));
+        sb.maxHp = sb.hp;
+        startBattle(sb, '虚空神の祭壇');
+        return;
+      }
+
+      updateAllUI();
+      triggerRandomEncounter(nx, ny);
+    }
+
+    // ==========================================
+    // 8. サブ要素・バトル（固まらないターン制御）
+    // ==========================================
+    function openCraftModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      const mats = state.materials;
+      const matSummary = Object.entries(MATERIALS_INFO).map(([k, v]) => `${v.icon}${v.name}:${mats[k] || 0}`).join(' / ');
+      document.getElementById('modal-title').textContent = '⚒️ 素材工房';
+      document.getElementById('modal-extra').innerHTML = `
+        <div style="font-size:0.71rem; color:#e2e8f0; margin-top:4px; background:#0f172a; padding:6px 8px; border-radius:6px; border:1px solid #334155;">
+          ${matSummary}
+        </div>
+      `;
+      document.getElementById('modal-list').innerHTML = CRAFT_RECIPES.map((r, idx) => {
+        const reqText = Object.entries(r.mats).map(([k, n]) => `${MATERIALS_INFO[k].name}×${n}`).join('＋');
+        const ok = Object.entries(r.mats).every(([k, n]) => (mats[k] || 0) >= n);
+        const statText = r.slot === 'weapon' ? `攻撃+${r.atk}` : `守備+${r.def}`;
+        return `
+          <div style="border:1.5px solid ${ok ? '#fde047' : '#475569'}; border-radius:8px; padding:7px; background:#0f172a; font-size:0.73rem;">
+            <strong style="color:#38bdf8;">${r.name}</strong>（${statText}）<br>
+            必要: ${reqText}<br>
+            <button class="cmd-btn" style="width:100%; margin-top:4px;" ${ok ? '' : 'disabled'} onclick="craftItem(${idx})">作る</button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function craftItem(idx) {
+      const r = CRAFT_RECIPES[idx]; if (!r) return;
+      for (const [k, n] of Object.entries(r.mats)) if ((state.materials[k] || 0) < n) return;
+      for (const [k, n] of Object.entries(r.mats)) state.materials[k] -= n;
+      playSE('forge'); state.stats.crafts++;
+      if (r.slot === 'weapon') { state.weaponAtk = r.atk; state.weaponName = r.name; }
+      else { state.armorDef = r.def; state.armorName = r.name; }
+      recalcHeroJobStats(); updateAllUI(); saveAdventure(false);
+      setMessage(`⚒️ 「<strong>${r.name}</strong>」を作って装備した！`);
+      openCraftModal();
+    }
+
+    let lastSlotView = '👑 👑 👑';
+    function openCasinoModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      document.getElementById('modal-title').textContent = `🎰 ハイリスク・ハイリターンカジノ（所持金: ${state.gold}G）`;
+      document.getElementById('modal-extra').innerHTML = `
+        <div class="casino-box">
+          <div style="font-size:0.82rem; font-weight:800; color:#f87171;">★ 1回 120G / ハズレ多め・揃えば最大 2,400G！</div>
+          <div class="slot-reels">${lastSlotView}</div><br>
+          <button class="cmd-btn" onclick="playHighRiskSlot()">🎲 120G 勝負する！</button>
+        </div>
+      `;
+      document.getElementById('modal-list').innerHTML = `
+        <button class="cmd-btn" style="text-align:left; font-size:0.75rem;" onclick="buyCasinoOre('orichalcum')">✨ オリハルコン×2 ―― 900G</button>
+        <button class="cmd-btn" style="text-align:left; font-size:0.75rem;" onclick="buyCasinoOre('abyss_core')">🌑 深淵の核×2 ―― 1,400G</button>
+      `;
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function playHighRiskSlot() {
+      if (state.gold < 120) { playSE('cancel'); setMessage('120Gが足りない！'); return; }
+      playSE('slot'); state.gold -= 120;
+      const icons = ['💀', '🍒', '💎', '👑'];
+      const r1 = icons[Math.floor(Math.random() * icons.length)];
+      const r2 = icons[Math.floor(Math.random() * icons.length)];
+      const r3 = icons[Math.floor(Math.random() * icons.length)];
+      lastSlotView = `${r1} ${r2} ${r3}`;
+      let win = 0;
+      if (r1 === '👑' && r2 === '👑' && r3 === '👑') win = 2400;
+      else if (r1 === '💎' && r2 === '💎' && r3 === '💎') win = 1200;
+      else if (r1 === r2 && r2 === r3 && r1 !== '💀') win = 600;
+      if (win > 0) { playSE('jackpot'); state.gold += win; setMessage(`🎰 【${lastSlotView}】 +${win}G！`); }
+      else { playSE('cancel'); setMessage(`🎰 【${lastSlotView}】 ハズレ…`); }
+      updateAllUI(); openCasinoModal();
+    }
+
+    function buyCasinoOre(matKey) {
+      const cost = matKey === 'abyss_core' ? 1400 : 900;
+      if (state.gold < cost) { playSE('cancel'); setMessage('ゴールドが足りない！'); return; }
+      playSE('confirm'); state.gold -= cost;
+      state.materials[matKey] = (state.materials[matKey] || 0) + 2;
+      updateAllUI(); setMessage(`✨ ${MATERIALS_INFO[matKey].name}×2 を入手！`); openCasinoModal();
+    }
+
+    function getQuestProgress(q) {
+      if (q.type === 'kills') return state.stats.kills;
+      if (q.type === 'gathers') return state.stats.gathers;
+      if (q.type === 'crafts') return state.stats.crafts;
+      if (q.type === 'relics') return state.relics.length;
+      return 0;
+    }
+
+    function openQuestModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      document.getElementById('modal-title').textContent = '📜 ストーリー＆サブクエスト';
+      document.getElementById('modal-extra').innerHTML = '';
+      document.getElementById('modal-list').innerHTML = QUEST_LIST.map(q => {
+        const claimed = !!state.claimedQuests[q.id];
+        const cur = Math.min(q.goal, getQuestProgress(q));
+        const ready = !claimed && cur >= q.goal;
+        const btn = claimed
+          ? `<span style="color:#4ade80; font-weight:800;">✔ 受取済み</span>`
+          : (ready
+            ? `<button class="cmd-btn" style="width:100%; margin-top:4px; border-color:#4ade80;" onclick="claimQuest('${q.id}')">報酬受取</button>`
+            : `<span style="color:#38bdf8;">進行中 (${cur}/${q.goal})</span>`);
+        return `
+          <div style="border:1.5px solid ${ready ? '#4ade80' : '#475569'}; border-radius:8px; padding:7px; background:#0f172a; font-size:0.74rem;">
+            <strong style="color:#fde047;">${q.title}</strong><br>${q.desc}<br>
+            報酬: <span style="color:#fb923c;">${q.rewardText}</span><br>
+            <div style="margin-top:4px;">${btn}</div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function claimQuest(qid) {
+      const q = QUEST_LIST.find(x => x.id === qid);
+      if (!q || state.claimedQuests[qid]) return;
+      playSE('victory'); state.claimedQuests[qid] = true; state.gold += q.rewardGold;
+      if (q.rewardMat) state.materials[q.rewardMat.id] = (state.materials[q.rewardMat.id] || 0) + q.rewardMat.count;
+      updateAllUI(); saveAdventure(false);
+      setMessage(`🎉 「${q.title}」達成！ ${q.rewardText} 獲得！`);
+      openQuestModal();
+    }
+
+    function openArenaModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      document.getElementById('modal-title').textContent = '🏟️ 王立大闘技場';
+      document.getElementById('modal-extra').innerHTML = '';
+      document.getElementById('modal-list').innerHTML = ARENA_RANKS.map((ar, idx) => `
+        <button class="cmd-btn" style="text-align:left; font-size:0.75rem;" onclick="startArenaMatch(${idx})">
+          <strong style="color:#fde047;">${ar.rank}：${ar.title}</strong><br>
+          相手: ${ar.enemy.name} / 賞品: ${ar.enemy.gold}G
+        </button>
+      `).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function startArenaMatch(idx) {
+      const ar = ARENA_RANKS[idx]; if (!ar) return;
+      playSE('confirm'); closeModal();
+      const ec = JSON.parse(JSON.stringify(ar.enemy)); ec.maxHp = ec.hp;
+      currentArenaReward = ar.mat;
+      startBattle(ec, `闘技場 ${ar.rank}`);
+    }
+
+    function openJobModal() {
+      mode = 'modal';
+      document.getElementById('modal-title').textContent = `🔮 転職神殿（現在: ${JOBS[state.jobId].name}）`;
+      document.getElementById('modal-extra').innerHTML = '';
+      document.getElementById('modal-list').innerHTML = Object.values(JOBS).map(j => `
+        <button class="cmd-btn" style="text-align:left; font-size:0.75rem; border-color:${state.jobId === j.id ? '#fde047' : '#94a3b8'};" onclick="changeHeroJob('${j.id}')">
+          <strong style="color:#fde047;">${j.name}</strong><br><span style="font-size:0.7rem; color:#cbd5e1;">${j.desc}</span>
+        </button>
+      `).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function changeHeroJob(jobId) {
+      if (!JOBS[jobId]) return;
+      playSE('magic'); state.jobId = jobId; recalcHeroJobStats();
+      updateAllUI(); saveAdventure(false);
+      setMessage(`✨ ${state.heroName}は <strong>「${JOBS[jobId].name}」</strong> に転職した！`);
+      openJobModal();
+    }
+
+    function openStatusModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      const members = getPartyMembers();
+      document.getElementById('modal-title').textContent = `👥 パーティ編成（${members.length}/3人）`;
+      document.getElementById('modal-extra').innerHTML = `<div style="margin-top:6px;"><button class="cmd-btn" onclick="openJobModal()">🔮 転職画面へ</button></div>`;
+      document.getElementById('modal-list').innerHTML = members.map(m => `
+        <div style="border:1px solid #475569; border-radius:8px; padding:8px; font-size:0.75rem; background:#0f172a;">
+          <strong style="color:#fde047;">${m.name}</strong>（${m.role}）<br>
+          Lv.${m.lv} / HP ${m.hp}/${m.maxHp} / MP ${m.mp}/${m.maxMp}<br>
+          攻撃: ${m.atk} / 守備: ${m.def}
+        </div>
+      `).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function openShopModal() {
+      playSE('confirm'); mode = 'modal';
+      document.getElementById('modal-title').textContent = `⚔️ 道具屋（所持金: ${state.gold}G）`;
+      document.getElementById('modal-extra').innerHTML = '';
+      document.getElementById('modal-list').innerHTML = `
+        <button class="cmd-btn" style="text-align:left; font-size:0.75rem;" onclick="buyShopHerb()">やくそう (HP+70) ―― 25G</button>
+        <button class="cmd-btn" style="text-align:left; font-size:0.75rem;" onclick="buyShopWater()">まほうのせいすい (MP+40) ―― 50G</button>
+      `;
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function buyShopHerb() {
+      if (state.gold < 25) { playSE('cancel'); setMessage('ゴールドが足りない！'); return; }
+      playSE('confirm'); state.gold -= 25;
+      const f = state.bag.find(b => b.id === 'herb');
+      if (f) f.count++; else state.bag.push({ id: 'herb', name: 'やくそう', type: 'heal', val: 70, count: 1 });
+      updateAllUI(); setMessage('やくそうを購入した！'); openShopModal();
+    }
+
+    function buyShopWater() {
+      if (state.gold < 50) { playSE('cancel'); setMessage('ゴールドが足りない！'); return; }
+      playSE('confirm'); state.gold -= 50;
+      const f = state.bag.find(b => b.id === 'water');
+      if (f) f.count++; else state.bag.push({ id: 'water', name: 'まほうのせいすい', type: 'mp', val: 40, count: 1 });
+      updateAllUI(); setMessage('まほうのせいすいを購入した！'); openShopModal();
+    }
+
+    function openBagModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      document.getElementById('modal-title').textContent = '🎒 どうぐ＆竜笛';
+      document.getElementById('modal-extra').innerHTML = '';
+      document.getElementById('modal-list').innerHTML = state.bag.map((b, i) => `
+        <button class="cmd-btn" style="text-align:left; font-size:0.76rem;" onclick="useBagItem(${i})">
+          ${b.name} ${b.type === 'dragon' ? '(何度でも使用可)' : `×${b.count}`}
+        </button>
+      `).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function useBagItem(i) {
+      const b = state.bag[i]; if (!b) return;
+      if (b.type === 'dragon') { closeModal(); toggleDragonFlight(); return; }
+      if (b.type === 'heal') {
+        playSE('heal'); state.hp = Math.min(state.maxHp, state.hp + b.val);
+        for (const a of state.allies) a.hp = Math.min(a.maxHp, a.hp + Math.floor(b.val * 0.7));
+        setMessage(`${b.name}を使った！ HP回復！`);
+      } else if (b.type === 'mp') {
+        playSE('magic'); state.mp = Math.min(state.maxMp, state.mp + b.val);
+        for (const a of state.allies) a.mp = Math.min(a.maxMp, a.mp + Math.floor(b.val * 0.7));
+        setMessage(`${b.name}を使った！ MP回復！`);
+      }
+      b.count--;
+      if (b.count <= 0) state.bag.splice(i, 1);
+      updateAllUI(); openBagModal();
+    }
+
+    function openDexModal() {
+      if (mode === 'battle' || !state) return;
+      playSE('confirm'); mode = 'modal';
+      document.getElementById('modal-title').textContent = '📖 次元モンスター＆ボス図鑑';
+      document.getElementById('modal-extra').innerHTML = '';
+      const all = [...MONSTERS, ...Object.values(BOSSES)];
+      document.getElementById('modal-list').innerHTML = all.map(m => `
+        <div style="border:1px solid #475569; border-radius:6px; padding:6px; font-size:0.72rem; background:#0f172a;">
+          <strong>${m.name}</strong><br>
+          <span style="color:${state.defeatedDex[m.id] ? '#4ade80' : '#94a3b8'};">${state.defeatedDex[m.id] ? '討伐済み' : '未討伐'}</span>
+        </div>
+      `).join('');
+      document.getElementById('overlay-modal').classList.add('active');
+    }
+
+    function closeModal() {
+      playSE('cancel');
+      document.getElementById('overlay-modal').classList.remove('active');
+      if (mode !== 'battle') mode = 'field';
+      updateAllUI();
+    }
+
+    function startBattle(enemy, zoneLabel) {
+      clearTurnTimer();
+      playSE('hit');
+      mode = 'battle';
+      currentEnemy = enemy;
+      battleBusy = false;
+      turnIndex = 0;
+      partyShieldTurns = 0;
+      state.isFocused = false;
+      battleAnim.floatingTexts = [];
+      document.getElementById('battle-zone-label').textContent = `エリア: ${zoneLabel}`;
+      document.getElementById('enemy-name').textContent = `${enemy.name} が あらわれた！`;
+      refreshEnemyHpUI();
+      document.getElementById('battle-screen').classList.add('active');
+      prepareMemberTurn(0);
+    }
+
+    function prepareMemberTurn(idx) {
+      if (mode !== 'battle' || !currentEnemy) return;
+      const members = getPartyMembers();
+      let nextIdx = idx;
+      while (nextIdx < members.length && members[nextIdx].hp <= 0) {
+        nextIdx++;
+      }
+      if (nextIdx >= members.length) {
+        executeEnemyTurn();
+        return;
+      }
+      turnIndex = nextIdx;
+      battleBusy = false;
+      const actor = members[nextIdx];
+      document.getElementById('turn-actor-label').textContent = `▶ ${actor.name}（${actor.role}）`;
+      document.getElementById('battle-commands').innerHTML = actor.skills.map((sk, i) => `
+        <button class="cmd-btn" onclick="executeMemberAction('${sk.id}', ${sk.mp})">${i + 1}. ${sk.label}</button>
+      `).join('');
+      setBattleCmdsDisabled(false);
+      updateAllUI();
+      setMessage(`${actor.name} は どうする？`);
+    }
+
+    function refreshEnemyHpUI() {
+      if (!currentEnemy) return;
+      document.getElementById('enemy-hp-text').textContent = `HP: ${currentEnemy.hp} / ${currentEnemy.maxHp}`;
+      document.getElementById('enemy-hp-bar').style.width = `${Math.max(0, (currentEnemy.hp / currentEnemy.maxHp) * 100)}%`;
+    }
+
+    function setBattleCmdsDisabled(flag) {
+      document.querySelectorAll('#battle-commands .cmd-btn').forEach(b => { b.disabled = flag; });
+    }
+
+    function spendActorMp(actor, cost) {
+      if (actor.mp < cost) return false;
+      if (actor.isHero) state.mp -= cost;
+      else { const ally = state.allies.find(a => a.id === actor.id); if (ally) ally.mp -= cost; }
+      return true;
+    }
+
+    function executeMemberAction(skillId, mpCost) {
+      if (mode !== 'battle' || battleBusy || !currentEnemy) return;
+      const members = getPartyMembers();
+      const actor = members[turnIndex];
+      if (!actor || actor.hp <= 0) {
+        prepareMemberTurn(turnIndex + 1);
+        return;
+      }
+      if (mpCost > 0 && !spendActorMp(actor, mpCost)) {
+        playSE('cancel');
+        setMessage(`${actor.name} は MPが 足りない！`);
+        return;
+      }
+
+      battleBusy = true;
+      setBattleCmdsDisabled(true);
+      const mult = (actor.isHero && state.isFocused) ? 2.5 : 1.0;
+
+      if (skillId === 'attack') {
+        playSE('slash'); if (actor.isHero) state.isFocused = false;
+        const dmg = Math.max(3, Math.floor((actor.atk - Math.floor(currentEnemy.def / 2.5)) * mult) + Math.floor(Math.random() * 6));
+        currentEnemy.hp = Math.max(0, currentEnemy.hp - dmg);
+        battleAnim.lungeIdx = turnIndex; battleAnim.lungeProgress = 0; battleAnim.enemyShake = 14;
+        battleAnim.floatingTexts.push({ text: `-${dmg}`, x: 410, y: 72, color: '#fde047', life: 36 });
+        setMessage(`${actor.name} の攻撃！ ${currentEnemy.name} に <span style="color:#fb923c;">${dmg}</span> ダメージ！`);
+      } else if (skillId === 'slash' || skillId === 'gigabreak') {
+        playSE('slash'); if (actor.isHero) state.isFocused = false;
+        const power = skillId === 'gigabreak' ? 2.0 : 1.6;
+        const dmg = Math.max(6, Math.floor(actor.atk * power * mult) + Math.floor(Math.random() * 9));
+        currentEnemy.hp = Math.max(0, currentEnemy.hp - dmg);
+        battleAnim.lungeIdx = turnIndex; battleAnim.lungeProgress = 0; battleAnim.enemyShake = 18;
+        battleAnim.floatingTexts.push({ text: `-${dmg}!!`, x: 410, y: 72, color: '#f97316', life: 36 });
+        setMessage(`${actor.name} の必殺剣技！ <span style="color:#fde047;">${dmg}</span> の大ダメージ！`);
+      } else if (skillId === 'mera' || skillId === 'merazoma') {
+        playSE('magic'); if (actor.isHero) state.isFocused = false;
+        const base = skillId === 'merazoma' ? 58 : 26;
+        const dmg = Math.floor((base + actor.lv * 7 + Math.floor(Math.random() * 10)) * mult);
+        currentEnemy.hp = Math.max(0, currentEnemy.hp - dmg);
+        battleAnim.enemyShake = 16;
+        battleAnim.floatingTexts.push({ text: `-${dmg}`, x: 410, y: 72, color: '#fb923c', life: 36 });
+        setMessage(`${actor.name} の炎魔法！ <span style="color:#f97316;">${dmg}</span> ダメージ！`);
+      } else if (skillId === 'hoimi' || skillId === 'behomar') {
+        playSE('heal');
+        const heal = skillId === 'behomar' ? (65 + actor.lv * 10) : (40 + actor.lv * 8);
+        state.hp = Math.min(state.maxHp, state.hp + heal);
+        for (const a of state.allies) a.hp = Math.min(a.maxHp, a.hp + Math.floor(heal * (skillId === 'behomar' ? 1 : 0.65)));
+        battleAnim.floatingTexts.push({ text: `+${heal}`, x: 105, y: 76, color: '#4ade80', life: 36 });
+        setMessage(`${actor.name} の回復魔法！ パーティのHPが回復！`);
+      } else if (skillId === 'holyshield') {
+        playSE('magic'); partyShieldTurns = 3;
+        battleAnim.floatingTexts.push({ text: '防御UP!', x: 105, y: 76, color: '#38bdf8', life: 36 });
+        setMessage(`${actor.name} は聖光の結界を展開！ 3ターン被ダメージ半減！`);
+      } else if (skillId === 'focus') {
+        playSE('magic'); if (actor.isHero) state.isFocused = true;
+        battleAnim.floatingTexts.push({ text: '気合ため!', x: 105, y: 76, color: '#fde047', life: 36 });
+        setMessage(`${actor.name} は力を練り上げた！`);
+      } else if (skillId === 'run') {
+        if (currentEnemy.isBoss) {
+          playSE('cancel');
+          setMessage('ボス戦からは 逃げられない！');
+          battleBusy = false;
+          setBattleCmdsDisabled(false);
+          return;
+        }
+        if (Math.random() < 0.85) {
+          playSE('step');
+          setMessage('パーティは うまく 逃げきった！');
+          scheduleBattleStep(endBattle, 550);
+          return;
+        }
+        playSE('cancel');
+        setMessage('逃げられなかった！');
+      }
+
+      refreshEnemyHpUI();
+      updateAllUI();
+
+      if (currentEnemy.hp <= 0) {
+        handleBattleVictory();
+        return;
+      }
+
+      const nextTurn = turnIndex + 1;
+      scheduleBattleStep(() => prepareMemberTurn(nextTurn), 550);
+    }
+
+    function executeEnemyTurn() {
+      if (!currentEnemy || mode !== 'battle') return;
+      document.getElementById('turn-actor-label').textContent = `⚠️ ${currentEnemy.name} の攻撃！`;
+      const aliveMembers = getPartyMembers().filter(m => m.hp > 0);
+      if (aliveMembers.length === 0) {
+        handlePartyDefeat();
+        return;
+      }
+
+      const target = aliveMembers[Math.floor(Math.random() * aliveMembers.length)];
+      const shieldMult = partyShieldTurns > 0 ? 0.5 : 1.0;
+      if (partyShieldTurns > 0) partyShieldTurns--;
+
+      const diffScale = currentEnemy.isSecret ? 0.65 : (currentEnemy.isBoss ? 0.52 : 0.65);
+      const rawDmg = Math.max(2, (currentEnemy.atk * diffScale - Math.floor(target.def / 2)) + Math.floor(Math.random() * 5));
+      const edmg = Math.max(2, Math.floor(rawDmg * shieldMult));
+
+      playSE('hit');
+      if (target.isHero) state.hp = Math.max(0, state.hp - edmg);
+      else { const ally = state.allies.find(a => a.id === target.id); if (ally) ally.hp = Math.max(0, ally.hp - edmg); }
+
+      battleAnim.floatingTexts.push({ text: `-${edmg}`, x: 90, y: 88, color: '#f87171', life: 38 });
+      updateAllUI();
+      setMessage(`${currentEnemy.name} の攻撃！ ${target.name} に <span style="color:#f87171;">${edmg}</span> ダメージ！`);
+
+      if (getPartyMembers().filter(m => m.hp > 0).length === 0) {
+        scheduleBattleStep(handlePartyDefeat, 850);
+      } else {
+        scheduleBattleStep(() => prepareMemberTurn(0), 650);
+      }
+    }
+
+    function handlePartyDefeat() {
+      currentArenaReward = null;
+      state.scene = 'world';
+      activeDimension = null;
+      activeInteriorMeta = null;
+      state.x = 60;
+      state.y = 56;
+      state.currentPlaceName = detectCurrentIslandName(60, 56);
+      state.onDragon = false;
+      state.onShip = false;
+      state.hp = state.maxHp;
+      state.mp = state.maxMp;
+      for (const a of state.allies) { a.hp = a.maxHp; a.mp = a.maxMp; }
+      spawnSceneNpcs();
+      updateAllUI();
+      endBattle();
+      setMessage('パーティは 全滅してしまった… アルカディア本島で目を覚ました。');
+    }
+
+    function handleBattleVictory() {
+      playSE('victory');
+      const defeated = currentEnemy;
+      scheduleBattleStep(() => {
+        if (!defeated) return;
+        state.gold += defeated.gold;
+        state.exp += defeated.exp;
+        state.defeatedDex[defeated.id] = true;
+        state.stats.kills++;
+
+        let extraMsg = '';
+        if (defeated.drop && Math.random() < 0.65) {
+          state.materials[defeated.drop] = (state.materials[defeated.drop] || 0) + 1;
+          const mi = MATERIALS_INFO[defeated.drop];
+          if (mi) extraMsg += `<br><span style="color:#38bdf8;">${mi.icon} 素材「${mi.name}」を獲得！</span>`;
+        }
+
+        if (currentArenaReward) {
+          state.materials[currentArenaReward.id] = (state.materials[currentArenaReward.id] || 0) + currentArenaReward.count;
+          extraMsg += `<br><span style="color:#fde047;">🏆 闘技場勝利！ ${MATERIALS_INFO[currentArenaReward.id].name}×${currentArenaReward.count} 獲得！</span>`;
+          currentArenaReward = null;
+        }
+
+        while (state.exp >= state.nextExp) {
+          playSE('levelup');
+          state.exp -= state.nextExp;
+          state.lv++;
+          state.nextExp = Math.floor(state.nextExp * 1.32);
+          state.baseHp += 14; state.baseMp += 6; state.baseAtk += 4; state.baseDef += 3;
+          recalcHeroJobStats();
+          state.hp = state.maxHp; state.mp = state.maxMp;
+          for (const a of state.allies) { a.lv++; a.maxHp += 12; a.hp = a.maxHp; a.maxMp += 5; a.mp = a.maxMp; a.atk += 3; a.def += 2; }
+          extraMsg += `<br><span style="color:#4ade80;">★ レベルアップ！ 勇者Lv.${state.lv}！</span>`;
+        }
+
+        if (defeated.isBoss && defeated.relic) {
+          state.defeatedBosses[defeated.id] = true;
+          if (!state.relics.includes(defeated.relic)) {
+            state.relics.push(defeated.relic);
+            extraMsg += `<br><span style="color:#fde047;">💎 次元聖晶「${defeated.relic}」を獲得！（${state.relics.length}/6）</span>`;
+          }
+          if (state.relics.length >= 6) state.gameCleared = true;
+        }
+
+        if (defeated.isSecret) {
+          state.secretCleared = true;
+          extraMsg += `<br><span style="color:#e879f9;">👑 裏ボス・虚空神アザゼル撃破！！ 真エンド達成！</span>`;
+        }
+
+        updateAllUI();
+        saveAdventure(false);
+        setMessage(`${defeated.name} を撃破！ ${defeated.exp} EXP / ${defeated.gold}G 獲得！${extraMsg}`);
+        scheduleBattleStep(endBattle, defeated.isBoss ? 1400 : 850);
+      }, 450);
+    }
+
+    function endBattle() {
+      clearTurnTimer();
+      document.getElementById('battle-screen').classList.remove('active');
+      currentEnemy = null;
+      battleBusy = false;
+      turnIndex = 0;
+      mode = 'field';
+      updateAllUI();
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (mode !== 'field' || !state) return;
+      const rect = canvas.getBoundingClientRect();
+      const dx = (e.clientX - rect.left) - rect.width / 2;
+      const dy = (e.clientY - rect.top) - rect.height / 2;
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) interactFrontOrNear();
+      else if (Math.abs(dx) > Math.abs(dy)) moveHero(dx > 0 ? 1 : -1, 0);
+      else moveHero(0, dy > 0 ? 1 : -1);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (mode === 'title') return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+      const k = e.key.toLowerCase();
+      if (mode === 'field') {
+        if (e.key === 'ArrowUp' || k === 'w') moveHero(0, -1);
+        if (e.key === 'ArrowDown' || k === 's') moveHero(0, 1);
+        if (e.key === 'ArrowLeft' || k === 'a') moveHero(-1, 0);
+        if (e.key === 'ArrowRight' || k === 'd') moveHero(1, 0);
+        if (e.key === ' ') interactFrontOrNear();
+      } else if (mode === 'battle' && !battleBusy) {
+        const members = getPartyMembers();
+        const actor = members[turnIndex]; if (!actor) return;
+        const idx = parseInt(e.key, 10) - 1;
+        if (idx >= 0 && idx < actor.skills.length) executeMemberAction(actor.skills[idx].id, actor.skills[idx].mp);
+      } else if (mode === 'modal' && e.key === 'Escape') {
+        closeModal();
+      }
+    });
+
+    refreshContinueButton();
+    renderLoop();
+  </script>
+</body>
+</html>

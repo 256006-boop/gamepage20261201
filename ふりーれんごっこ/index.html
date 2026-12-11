@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER MAGE - 3D Aerial Magic Battle</title>
+  <link rel="stylesheet" href="style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="ui-layer">
+    <!-- スコープ倍率オーバーレイ＆単一スコープ -->
+    <div id="scope-vignette"></div>
+    <div id="scope-reticle">
+      <div class="scope-circle"></div>
+      <div class="scope-line-h"></div>
+      <div class="scope-line-v"></div>
+      <div class="scope-ticks-h"></div>
+      <div class="scope-ticks-v"></div>
+      <div class="scope-center-dot"></div>
+      <div id="scope-zoom-label">x2.6</div>
+    </div>
+
+    <!-- 左上：ケルトファンタジー風 HP / MP バー -->
+    <div id="celtic-status-hud">
+      <div class="celtic-frame">
+        <div class="celtic-header">
+          <span class="celtic-crest">❖</span>
+          <span id="char-badge" class="celtic-label">フリーレン</span>
+          <span id="stage-badge" class="diff-badge">初級・草原</span>
+        </div>
+
+        <div class="celtic-bar-block">
+          <div class="celtic-row-meta">
+            <span>HP</span>
+            <span id="player-hp-text">1000 / 1000</span>
+          </div>
+          <div class="celtic-track hp-track">
+            <div id="player-hp-bar" class="celtic-fill hp-fill"></div>
+            <div class="celtic-knot-overlay"></div>
+          </div>
+        </div>
+
+        <div class="celtic-bar-block">
+          <div class="celtic-row-meta">
+            <span>MP (基礎200+Q100)</span>
+            <span id="player-mp-text">200 / 300</span>
+          </div>
+          <div class="celtic-track mp-track">
+            <div id="q-mp-max-marker" title="基礎MP上限(200)"></div>
+            <div id="player-mp-bar" class="celtic-fill mp-fill"></div>
+            <div class="celtic-knot-overlay"></div>
+          </div>
+        </div>
+
+        <div class="celtic-sub">
+          <span>Q魔力: <b id="q-mp-text">0</b> / 100</span>
+          <span>極太砲: <b id="charge-pct">0</b>%</span>
+          <span>回復: <b id="heal-left">3</b>/3</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 戦闘経過タイム＆被弾・天候表示 -->
+    <div id="battle-metrics-hud">
+      <div>TIME: <b id="battle-time-text">00:00.0</b></div>
+      <div>被弾量: <b id="damage-taken-text">0</b></div>
+      <div>天候: <b id="weather-text">月夜</b></div>
+    </div>
+
+    <!-- クリスタル誘導解説バナー（3秒間のみ表示・クリスタル自体は永続） -->
+    <div id="crystal-guide-banner" class="hidden">
+      悪魔の攻撃を誘導しクリスタルを破壊してバリアを解け！
+      <div id="crystal-timer-text">残存クリスタル: 3</div>
+    </div>
+
+    <!-- 中央照準 -->
+    <div id="crosshair">
+      <div class="ring"></div>
+      <div class="dot"></div>
+      <div id="charge-ring"></div>
+    </div>
+
+    <!-- ロックオンマーカー -->
+    <div id="lockon-marker">LOCK</div>
+
+    <!-- ポインターロック案内 -->
+    <div id="pointer-hint" class="hidden">画面をクリックするとマウス視点操作に戻ります（ESCでカーソル解放）</div>
+
+    <!-- 下部：敵ボスHPバー -->
+    <div id="boss-hud">
+      <div id="boss-title" class="boss-title">天穹の古魔導士</div>
+      <div class="bar-bg boss-bar-bg">
+        <div id="boss-hp-bar" class="bar-fill boss-hp"></div>
+      </div>
+      <div id="boss-status">状態: 極太ビーム詠唱・掃射中</div>
+    </div>
+
+    <!-- 右下：魔法スロット -->
+    <div id="skill-hud">
+      <div class="skill-slot" id="slot-lmb">
+        <div class="key">左クリック</div>
+        <div class="name">強化通常+湾曲砲</div>
+      </div>
+      <div class="skill-slot" id="slot-rmb">
+        <div class="key">右クリック</div>
+        <div class="name">ハニカム陣(専念)</div>
+      </div>
+      <div class="skill-slot" id="slot-c">
+        <div class="key">C</div>
+        <div class="name">高威力治癒(3回)</div>
+      </div>
+      <div class="skill-slot" id="slot-e">
+        <div class="key">E</div>
+        <div class="name">高速回避ブースト</div>
+      </div>
+      <div class="skill-slot" id="slot-q">
+        <div class="key">Q</div>
+        <div class="name">魔力急速回復(専念)</div>
+      </div>
+      <div class="skill-slot" id="slot-f">
+        <div class="key">F</div>
+        <div class="name" id="f-skill-label">強力ビーム</div>
+      </div>
+      <div class="skill-slot" id="slot-r">
+        <div class="key">R</div>
+        <div class="name" id="r-skill-label">広域爆散(R)</div>
+      </div>
+      <div class="skill-slot" id="slot-g">
+        <div class="key">G</div>
+        <div class="name">蒼花畑・朝晴れ</div>
+      </div>
+    </div>
+
+    <!-- 左下：操作説明 -->
+    <div id="controls-guide">
+      <b>[移動・視点]</b> マウス: 視点移動 / WASD: 超高速滑空 / Space: 上昇 / Shift: 降下 / E: ブースト<br>
+      <b>[魔法]</b> 左: 強化通常(湾曲ホーミング混じり)・長押極太砲 / 右長押: 防御 / C: 高威力回復 / Q: 魔力回復 / F: 強力砲 / R: 緊急上昇 / G: 蒼花畑＆朝晴れ
+    </div>
+
+    <!-- 開始・終了＆リザルトオーバーレイ -->
+    <div id="overlay">
+      <h1 id="overlay-title">AETHER MAGE</h1>
+      <p id="overlay-desc">キャラクターとステージを選び、戦場へ飛び立て</p>
+
+      <div id="result-summary" class="hidden">
+        <div class="result-rank-row">
+          <span>総合ランク</span>
+          <span id="result-rank" class="rank-badge">A</span>
+        </div>
+        <div class="result-stats-grid">
+          <div>討伐タイム: <b id="result-time">00:00.0</b></div>
+          <div>総被弾量: <b id="result-damage">0</b></div>
+          <div>最終スコア: <b id="result-score">0</b></div>
+          <div>撃破結果: <b id="result-outcome">VICTORY</b></div>
+        </div>
+      </div>
+
+      <div class="selector-heading">キャラクター選択</div>
+      <div id="char-selector">
+        <button type="button" class="char-btn selected" data-char="frieren">
+          <span class="char-name">フリーレン</span>
+          <span class="char-desc">多重魔法陣＋広域魔力爆散</span>
+        </button>
+        <button type="button" class="char-btn" data-char="fern">
+          <span class="char-name">フェルン</span>
+          <span class="char-desc">F長押しビーム持続(高燃費)</span>
+        </button>
+      </div>
+
+      <div class="selector-heading">ステージ選択</div>
+      <div id="stage-selector">
+        <button type="button" class="stage-btn selected" data-stage="grassland">
+          <span class="stage-rank">初級・草原</span>
+          <span class="stage-boss">天穹の古魔導士</span>
+          <span class="stage-tip">山・木・岩・遺跡柱を盾に戦う</span>
+        </button>
+        <button type="button" class="stage-btn" data-stage="village">
+          <span class="stage-rank">初級・村の中</span>
+          <span class="stage-boss">竜槍の蒼騎魔導士</span>
+          <span class="stage-tip">家屋・風車・井戸・柵が立ち並ぶ村</span>
+        </button>
+        <button type="button" class="stage-btn" data-stage="castle">
+          <span class="stage-rank">中級・城</span>
+          <span class="stage-boss">深淵の空鯨</span>
+          <span class="stage-tip">巨大化した空鯨の重極太ビーム戦</span>
+        </button>
+        <button type="button" class="stage-btn" data-stage="town">
+          <span class="stage-rank">上級・町の中</span>
+          <span class="stage-boss">冥界の覇王魔族</span>
+          <span class="stage-tip">激化弾幕＆永続クリスタル誘導</span>
+        </button>
+      </div>
+
+      <button id="start-btn">戦闘開始</button>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
